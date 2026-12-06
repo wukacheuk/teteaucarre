@@ -224,16 +224,30 @@
       }
 
       .fourup-frame {
+        position: relative;
         width: 6.1cm;
         height: 6.1cm;
         padding: 4mm;
         background: #ffffff !important;
-        border: 0.35mm solid #000000 !important;
+        border: 0.35mm dashed #000000 !important;
         border-radius: 9mm !important;
         box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+
+      .fourup-scissor {
+        position: absolute;
+        top: -2.2mm;
+        left: 11mm;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 9pt;
+        line-height: 1;
+        padding: 0 0.8mm;
+        font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
+        pointer-events: none;
       }
 
       .fourup-cell img {
@@ -272,36 +286,42 @@
   <div id="printFourUpContainer" aria-hidden="true">
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="sixUpImgSelected" alt="Selected strips artwork (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="sixUpCapSelected" class="fourup-caption">75 strips (Selected • 6.1 × 6.1 cm • R9mm)</div>
     </div>
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="sixUpImgOriginal" alt="Original square image (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="sixUpCapOriginal" class="fourup-caption">Original Image (6.1 × 6.1 cm • R9mm)</div>
     </div>
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="fourUpImg25" alt="25 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="fourUpCap25" class="fourup-caption">25 strips (6.1 × 6.1 cm • R9mm)</div>
     </div>
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="fourUpImg50" alt="50 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="fourUpCap50" class="fourup-caption">50 strips (6.1 × 6.1 cm • R9mm)</div>
     </div>
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="fourUpImg75" alt="75 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="fourUpCap75" class="fourup-caption">75 strips (6.1 × 6.1 cm • R9mm)</div>
     </div>
     <div class="fourup-cell">
       <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
         <img id="fourUpImg100" alt="100 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
       </div>
       <div id="fourUpCap100" class="fourup-caption">100 strips (6.1 × 6.1 cm • R9mm)</div>
@@ -2753,14 +2773,29 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
           const tileX = Math.round(colGap + col * (tilePx + colGap));
           const tileY = Math.round(rowGap + row * (cellTotalH + rowGap));
 
-          // 4mm white border mat + crisp black outer frame line with R8mm fillet (6.1cm x 6.1cm)
+          // 4mm white border mat + dashed black cutting line with R9mm fillet (6.1cm x 6.1cm)
           ctx.save();
           traceRoundedRect(ctx, tileX, tileY, tilePx, tilePx, radiusPx);
           ctx.fillStyle = '#FFFFFF';
           ctx.fill();
           ctx.lineWidth = Math.max(2, Math.round(0.35 * scale));
           ctx.strokeStyle = '#000000';
+          ctx.setLineDash([Math.max(6, Math.round(1.6 * scale)), Math.max(4, Math.round(1.1 * scale))]);
           ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Scissor icon (✂) resting directly on the top dashed cutting line
+          const scissorFontPx = Math.max(14, Math.round(3.4 * scale));
+          const scissorX = tileX + radiusPx + Math.round(2.5 * scale);
+          const scissorY = tileY;
+          ctx.font = `${scissorFontPx}px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif`;
+          const scissorW = ctx.measureText('✂').width;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(scissorX - scissorW * 0.65, scissorY - scissorFontPx * 0.55, scissorW * 1.3, scissorFontPx * 1.1);
+          ctx.fillStyle = '#000000';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✂', scissorX, scissorY);
           ctx.restore();
 
           // 5.3cm x 5.3cm inner artwork centered inside the 4mm border
@@ -2954,15 +2989,28 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
       align-items: center;
     }
     .frame {
+      position: relative;
       width: 6.1cm;
       height: 6.1cm;
       padding: 4mm;
       background: #FFFFFF;
-      border: 0.35mm solid #000000;
+      border: 0.35mm dashed #000000;
       border-radius: 9mm;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .scissor-mark {
+      position: absolute;
+      top: -2.2mm;
+      left: 11mm;
+      background: #FFFFFF;
+      color: #000000;
+      font-size: 9pt;
+      line-height: 1;
+      padding: 0 0.8mm;
+      font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
+      pointer-events: none;
     }
     .cell img {
       width: 5.3cm;
@@ -3023,6 +3071,12 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
 
             const frame = printWin.document.createElement('div');
             frame.className = 'frame';
+
+            const scissor = printWin.document.createElement('span');
+            scissor.className = 'scissor-mark';
+            scissor.setAttribute('aria-hidden', 'true');
+            scissor.textContent = '✂';
+            frame.appendChild(scissor);
 
             const img = printWin.document.createElement('img');
             img.alt = item.captionText;
