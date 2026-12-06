@@ -2616,34 +2616,34 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
       }
 
       /**
-       * Converts any canvas onto a crisp white background and downloads it as a high-quality JPG.
+       * Converts any canvas onto a crisp white background and downloads it as a lossless PNG.
        * Uses synchronous toDataURL + Blob fallback so user-gesture download permissions are preserved.
        */
-      function saveCanvasAsJpg(sourceCanvas, jpgFilename, quality = 0.92) {
+      function saveCanvasAsPng(sourceCanvas, pngFilename) {
         if (!sourceCanvas) return;
-        const jpgCanvas = createCanvas(sourceCanvas.width, sourceCanvas.height);
-        const jCtx = jpgCanvas.getContext('2d');
-        jCtx.fillStyle = '#FFFFFF';
-        jCtx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
-        jCtx.drawImage(sourceCanvas, 0, 0);
+        const pngCanvas = createCanvas(sourceCanvas.width, sourceCanvas.height);
+        const pCtx = pngCanvas.getContext('2d');
+        pCtx.fillStyle = '#FFFFFF';
+        pCtx.fillRect(0, 0, pngCanvas.width, pngCanvas.height);
+        pCtx.drawImage(sourceCanvas, 0, 0);
 
         try {
-          const jpgDataUrl = jpgCanvas.toDataURL('image/jpeg', quality);
-          if (jpgDataUrl && jpgDataUrl.startsWith('data:image/jpeg')) {
-            triggerDataUrlDownload(jpgDataUrl, jpgFilename);
+          const pngDataUrl = pngCanvas.toDataURL('image/png');
+          if (pngDataUrl && pngDataUrl.startsWith('data:image/png')) {
+            triggerDataUrlDownload(pngDataUrl, pngFilename);
             return;
           }
         } catch {
           // Fallback to toBlob below
         }
 
-        if (typeof jpgCanvas.toBlob === 'function') {
-          jpgCanvas.toBlob((blob) => {
+        if (typeof pngCanvas.toBlob === 'function') {
+          pngCanvas.toBlob((blob) => {
             if (!blob) return;
             const blobUrl = URL.createObjectURL(blob);
-            triggerDataUrlDownload(blobUrl, jpgFilename);
+            triggerDataUrlDownload(blobUrl, pngFilename);
             setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-          }, 'image/jpeg', quality);
+          }, 'image/png');
         }
       }
 
@@ -3248,12 +3248,11 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
 
           const sixResults = buildSixUpDataset();
           const a4PreviewCanvas = buildSixUpA4PreviewCanvas(sixResults, 150);
-          const jpgFilename = `6_up_${timestamp}.jpg`;
           const pngFilename = `6_up_${timestamp}.png`;
 
-          // Save JPG synchronously inside user click gesture
-          saveCanvasAsJpg(a4PreviewCanvas, jpgFilename);
-          showToast(`Saved ${jpgFilename} & preparing A4 print...`, 'info');
+          // Save PNG synchronously inside user click gesture
+          saveCanvasAsPng(a4PreviewCanvas, pngFilename);
+          showToast(`Saved ${pngFilename} & preparing A4 print...`, 'info');
 
           const fallbackSheetDataUrl = a4PreviewCanvas.toDataURL('image/png');
           state.lastPrintDataUrl = fallbackSheetDataUrl;
@@ -3322,14 +3321,12 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         let caption = `Tête au Carré — Strip-Interlace Artwork (${state.numStrip} strips)`;
         let subcaption = `${sourceCanvas.width} × ${sourceCanvas.height} px • Orthogonal 4-Quadrant Mirror & Strip Weave`;
         let filename = `Final_artwork_${timestamp}.png`;
-        let jpgFilename = `Final_artwork_${timestamp}.jpg`;
 
         if (target === 'original') {
           sourceCanvas = buildOriginalSquareArtworkCanvas();
           caption = `Tête au Carré — Original Square Image`;
           subcaption = `${sourceCanvas.width} × ${sourceCanvas.height} px • Original Framed Portrait`;
           filename = `Original_image_${timestamp}.png`;
-          jpgFilename = `Original_image_${timestamp}.jpg`;
         } else if (target === 'pipeline') {
           const sheet = buildCompositePipelineSheet();
           if (sheet) {
@@ -3337,15 +3334,14 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
             caption = `Tête au Carré — 6-Step Strip-Interlace Sheet (${state.numStrip} strips)`;
             subcaption = `Complete 6-Stage Transformation Pipeline`;
             filename = `6_step_${timestamp}.png`;
-            jpgFilename = `6_step_${timestamp}.jpg`;
           }
         }
 
         const dataUrl = sourceCanvas.toDataURL('image/png');
 
-        // Automatically save the selected print output as a JPG file
-        saveCanvasAsJpg(sourceCanvas, jpgFilename);
-        showToast(`Saved ${jpgFilename} & preparing print...`, 'info');
+        // Automatically save the selected print output as a lossless PNG file
+        saveCanvasAsPng(sourceCanvas, filename);
+        showToast(`Saved ${filename} & preparing print...`, 'info');
 
         state.lastPrintDataUrl = dataUrl;
         state.lastPrintTitle = caption;
