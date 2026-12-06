@@ -3248,13 +3248,13 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
 
           const sixResults = buildSixUpDataset();
           const a4PreviewCanvas = buildSixUpA4PreviewCanvas(sixResults, 150);
+          const fallbackSheetDataUrl = a4PreviewCanvas.toDataURL('image/png');
           const pngFilename = `6_up_${timestamp}.png`;
 
-          // Save PNG synchronously inside user click gesture
-          saveCanvasAsPng(a4PreviewCanvas, pngFilename);
+          // Save PNG directly using the exact same PNG data URL & trigger as Download PNG
+          triggerDataUrlDownload(fallbackSheetDataUrl, pngFilename);
           showToast(`Saved ${pngFilename} & preparing A4 print...`, 'info');
 
-          const fallbackSheetDataUrl = a4PreviewCanvas.toDataURL('image/png');
           state.lastPrintDataUrl = fallbackSheetDataUrl;
           state.lastPrintTitle = `Tête au Carré — 6-Up A4 Sheet (${state.numStrip} strips, Original, 25, 50, 75, 100 • 6.1cm × 6.1cm R9mm)`;
           state.lastPrintFilename = pngFilename;
@@ -3338,15 +3338,15 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         }
 
         const dataUrl = sourceCanvas.toDataURL('image/png');
+        const pngFilename = filename.replace(/\.jpe?g$/i, '.png');
 
         // Automatically save the selected print output as a lossless PNG file
-        saveCanvasAsPng(sourceCanvas, filename);
-        showToast(`Saved ${filename} & preparing print...`, 'info');
+        triggerDataUrlDownload(dataUrl, pngFilename);
+        showToast(`Saved ${pngFilename} & preparing print...`, 'info');
 
         state.lastPrintDataUrl = dataUrl;
         state.lastPrintTitle = caption;
-        state.lastPrintFilename = filename;
-
+        state.lastPrintFilename = pngFilename;
         els.printSheetCaption.textContent = caption;
         els.printSheetSubcaption.textContent = subcaption;
         els.printSheetImage.src = dataUrl;
