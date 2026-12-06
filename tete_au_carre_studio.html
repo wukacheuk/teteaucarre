@@ -187,7 +187,7 @@
 
       /* Mode 3: 6-Up A4 Portrait Sheet (210mm x 297mm, six 6.1cm x 6.1cm R9mm framed tiles on 1 single page, exact 3cm left/right margins) */
       body.print-mode-fourup #printFourUpContainer {
-        display: grid !important;
+        display: block !important;
         position: fixed !important;
         top: 0 !important;
         left: 0 !important;
@@ -197,14 +197,8 @@
         height: 297mm !important;
         max-height: 297mm !important;
         margin: 0 !important;
-        padding: 12mm 30mm !important;
+        padding: 0 !important;
         box-sizing: border-box !important;
-        grid-template-columns: 61mm 28mm 61mm !important;
-        grid-template-rows: repeat(3, auto) !important;
-        justify-content: start !important;
-        align-content: center !important;
-        column-gap: 0 !important;
-        row-gap: 10mm !important;
         background: #ffffff !important;
         overflow: hidden !important;
         page-break-after: avoid;
@@ -212,12 +206,34 @@
         break-inside: avoid;
       }
 
-      #printFourUpContainer .fourup-cell:nth-child(odd) {
-        grid-column: 1 !important;
+      #printFourUpContainer .fourup-cell {
+        position: absolute !important;
+        width: 61mm !important;
+        margin: 0 !important;
       }
 
+      /* Left column: exact 30mm (3cm) from left paper edge */
+      #printFourUpContainer .fourup-cell:nth-child(odd) {
+        left: 30mm !important;
+      }
+
+      /* Right column: exact 30mm (3cm) from right paper edge (210mm - 30mm - 61mm = 119mm) */
       #printFourUpContainer .fourup-cell:nth-child(even) {
-        grid-column: 3 !important;
+        left: 119mm !important;
+      }
+
+      /* 3 balanced vertical rows across 297mm A4 height */
+      #printFourUpContainer .fourup-cell:nth-child(1),
+      #printFourUpContainer .fourup-cell:nth-child(2) {
+        top: 23mm !important;
+      }
+      #printFourUpContainer .fourup-cell:nth-child(3),
+      #printFourUpContainer .fourup-cell:nth-child(4) {
+        top: 109mm !important;
+      }
+      #printFourUpContainer .fourup-cell:nth-child(5),
+      #printFourUpContainer .fourup-cell:nth-child(6) {
+        top: 195mm !important;
       }
 
       .fourup-cell {
@@ -2973,31 +2989,43 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
     .btn-print { background: #059669; color: #FFFFFF; }
     .btn-save  { background: #2563EB; color: #FFFFFF; text-decoration: none; display: inline-flex; align-items: center; }
     .a4-page {
+      position: relative;
       width: 210mm;
       min-width: 210mm;
       max-width: 210mm;
-      height: 276mm;
-      max-height: 276mm;
-      padding: 4mm 3cm;
+      height: 297mm;
+      max-height: 297mm;
+      padding: 0;
       background: #FFFFFF;
       box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-      display: grid;
-      grid-template-columns: 6.1cm 2.8cm 6.1cm;
-      grid-template-rows: repeat(3, auto);
-      justify-content: start;
-      align-content: center;
-      column-gap: 0;
-      row-gap: 10mm;
+      display: block;
       overflow: hidden;
     }
+    .a4-page .cell {
+      position: absolute;
+      width: 61mm;
+      margin: 0;
+    }
     .a4-page .cell:nth-child(odd) {
-      grid-column: 1;
+      left: 30mm;
     }
     .a4-page .cell:nth-child(even) {
-      grid-column: 3;
+      left: 119mm;
+    }
+    .a4-page .cell:nth-child(1),
+    .a4-page .cell:nth-child(2) {
+      top: 23mm;
+    }
+    .a4-page .cell:nth-child(3),
+    .a4-page .cell:nth-child(4) {
+      top: 109mm;
+    }
+    .a4-page .cell:nth-child(5),
+    .a4-page .cell:nth-child(6) {
+      top: 195mm;
     }
     .cell {
-      width: 6.1cm;
+      width: 61mm;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -3046,6 +3074,7 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         padding: 0;
         margin: 0;
         width: 210mm;
+        height: 297mm;
         min-height: auto;
       }
       .toolbar { display: none !important; }
@@ -3053,8 +3082,8 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         box-shadow: none;
         margin: 0;
         width: 210mm;
-        height: 276mm;
-        max-height: 276mm;
+        height: 297mm;
+        max-height: 297mm;
         page-break-after: avoid;
         page-break-inside: avoid;
       }
