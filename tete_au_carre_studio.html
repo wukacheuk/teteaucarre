@@ -212,14 +212,14 @@
         margin: 0 !important;
       }
 
-      /* Left column: exact 30mm (3cm) from left paper edge */
+      /* Left column: artwork edge exact 30mm (3cm) from left paper edge (outer frame at 26mm + 4mm border = 30mm) */
       #printFourUpContainer .fourup-cell:nth-child(odd) {
-        left: 30mm !important;
+        left: 26mm !important;
       }
 
-      /* Right column: exact 30mm (3cm) from right paper edge (210mm - 30mm - 61mm = 119mm) */
+      /* Right column: artwork edge exact 30mm (3cm) from right paper edge (outer frame at 123mm, 123 + 61 - 4 = 180mm -> 30mm from 210mm right edge) */
       #printFourUpContainer .fourup-cell:nth-child(even) {
-        left: 119mm !important;
+        left: 123mm !important;
       }
 
       /* 3 balanced vertical rows across 297mm A4 height */
@@ -2770,8 +2770,10 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, pageW, pageH);
 
-        // Position left column 3cm (30mm) from left edge and right column 3cm (30mm) from right edge
-        const sideMarginPx = Math.round(30 * scale);
+        // Position left artwork edge 3cm (30mm) from left paper edge and right artwork edge 3cm (30mm) from right paper edge
+        // Outer dashed frame starts 4mm (borderPx) outside the 30mm artwork edge -> 26mm from paper edge
+        const artworkEdgeMarginPx = Math.round(30 * scale);
+        const outerFrameMarginPx = artworkEdgeMarginPx - borderPx;
         const rowGap = (pageH - 3 * cellTotalH) / 4;
 
         function traceRoundedRect(c, rx, ry, rw, rh, r) {
@@ -2791,7 +2793,7 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         sixResults.forEach((item, idx) => {
           const col = idx % 2;
           const row = Math.floor(idx / 2);
-          const tileX = col === 0 ? sideMarginPx : (pageW - sideMarginPx - tilePx);
+          const tileX = col === 0 ? outerFrameMarginPx : (pageW - outerFrameMarginPx - tilePx);
           const tileY = Math.round(rowGap + row * (cellTotalH + rowGap));
 
           // 4mm white border mat + dashed black cutting line with R9mm fillet (6.1cm x 6.1cm)
@@ -3007,10 +3009,10 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
       margin: 0;
     }
     .a4-page .cell:nth-child(odd) {
-      left: 30mm;
+      left: 26mm;
     }
     .a4-page .cell:nth-child(even) {
-      left: 119mm;
+      left: 123mm;
     }
     .a4-page .cell:nth-child(1),
     .a4-page .cell:nth-child(2) {
