@@ -183,36 +183,36 @@
         font-size: 13px;
         font-weight: 600;
         color: #141413 !important;
-        text-align: center;
-      }
-
-      #printSheetSubcaption {
-        margin-top: 2px;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 10px;
-        color: #575652 !important;
-        text-align: center;
-      }
-
-      /* Mode 3: 6-Up A4 Portrait Sheet (210mm x 297mm, six 6.1cm x 6.1cm R9mm framed tiles on 1 single page, 3cm left/right margins) */
+      /* Mode 3: 6-Up A4 Portrait Sheet (210mm x 297mm, six 6.1cm x 6.1cm R9mm framed tiles on 1 single page, exact 3cm left/right margins) */
       body.print-mode-fourup #printFourUpContainer {
         display: grid !important;
-        width: 210mm;
-        height: 276mm;
-        max-height: 276mm;
-        margin: 0 auto;
-        padding: 4mm 3cm;
-        box-sizing: border-box;
-        grid-template-columns: repeat(2, 6.1cm);
-        grid-template-rows: repeat(3, auto);
-        justify-content: space-between;
-        align-content: center;
-        row-gap: 10mm;
+        width: 210mm !important;
+        min-width: 210mm !important;
+        max-width: 210mm !important;
+        height: 276mm !important;
+        max-height: 276mm !important;
+        margin: 0 !important;
+        padding: 4mm 3cm !important;
+        box-sizing: border-box !important;
+        grid-template-columns: 6.1cm 2.8cm 6.1cm !important;
+        grid-template-rows: repeat(3, auto) !important;
+        justify-content: start !important;
+        align-content: center !important;
+        column-gap: 0 !important;
+        row-gap: 10mm !important;
         background: #ffffff !important;
-        overflow: hidden;
+        overflow: hidden !important;
         page-break-after: avoid;
         page-break-inside: avoid;
         break-inside: avoid;
+      }
+
+      #printFourUpContainer .fourup-cell:nth-child(odd) {
+        grid-column: 1 !important;
+      }
+
+      #printFourUpContainer .fourup-cell:nth-child(even) {
+        grid-column: 3 !important;
       }
 
       .fourup-cell {
@@ -2969,18 +2969,27 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
     .btn-save  { background: #2563EB; color: #FFFFFF; text-decoration: none; display: inline-flex; align-items: center; }
     .a4-page {
       width: 210mm;
+      min-width: 210mm;
+      max-width: 210mm;
       height: 276mm;
       max-height: 276mm;
       padding: 4mm 3cm;
       background: #FFFFFF;
       box-shadow: 0 10px 30px rgba(0,0,0,0.15);
       display: grid;
-      grid-template-columns: repeat(2, 6.1cm);
+      grid-template-columns: 6.1cm 2.8cm 6.1cm;
       grid-template-rows: repeat(3, auto);
-      justify-content: space-between;
+      justify-content: start;
       align-content: center;
+      column-gap: 0;
       row-gap: 10mm;
       overflow: hidden;
+    }
+    .a4-page .cell:nth-child(odd) {
+      grid-column: 1;
+    }
+    .a4-page .cell:nth-child(even) {
+      grid-column: 3;
     }
     .cell {
       width: 6.1cm;
@@ -3027,16 +3036,17 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
       text-align: center;
     }
     @media print {
-      body {
+      html, body {
         background: #FFFFFF;
         padding: 0;
         margin: 0;
+        width: 210mm;
         min-height: auto;
       }
       .toolbar { display: none !important; }
       .a4-page {
         box-shadow: none;
-        margin: 0 auto;
+        margin: 0;
         width: 210mm;
         height: 276mm;
         max-height: 276mm;
