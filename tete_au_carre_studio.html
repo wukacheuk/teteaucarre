@@ -488,8 +488,11 @@
           <div class="flex items-center justify-between gap-1">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-studioMuted truncate">2. Framing</span>
             <div class="flex items-center gap-1 shrink-0">
-              <button id="btnExpandCanvas" type="button" class="inline-flex items-center justify-center gap-0.5 h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition" title="Expand source image by 5% vertically & horizontally using outer edge pixels">
-                <span>Expand</span>
+              <button id="btnExpandPlus" type="button" class="inline-flex items-center justify-center h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition" title="Expand source image by +5% vertically & horizontally using outer edge pixels">
+                <span>Exp +</span>
+              </button>
+              <button id="btnExpandMinus" type="button" class="inline-flex items-center justify-center h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition" title="Shrink/trim source image by -5% vertically & horizontally">
+                <span>Exp -</span>
               </button>
               <button id="btnExtendSquare" type="button" class="inline-flex items-center justify-center gap-1 h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition" title="Extend rectangular image to 1:1 square offline without cropping">
                 <span>Extend</span>
@@ -504,11 +507,11 @@
           </div>
 
           <div class="w-full h-[142px] rounded-lg bg-studioBg border border-studioBorder flex items-center justify-center overflow-hidden relative">
-            <canvas id="cropPreviewCanvas" class="max-w-full max-h-[138px] block crop-overlay cursor-move"></canvas>
+            <canvas id="cropPreviewCanvas" tabindex="0" class="max-w-full max-h-[138px] block crop-overlay cursor-move focus:outline-none focus:ring-2 focus:ring-studioAccent/40 rounded" title="Drag box/corner or use Arrow keys to move"></canvas>
           </div>
 
           <div class="flex items-center justify-between text-[10px] text-studioMuted font-mono">
-            <span>Drag box / corner</span>
+            <span>Drag / Arrow keys</span>
             <span id="cropCoordsLabel">0,0 • 750×750</span>
           </div>
         </div>
@@ -1057,7 +1060,8 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         miniBrowserImportingBadge: document.getElementById('miniBrowserImportingBadge'),
 
         // Cropper controls
-        btnExpandCanvas: document.getElementById('btnExpandCanvas'),
+        btnExpandPlus: document.getElementById('btnExpandPlus'),
+        btnExpandMinus: document.getElementById('btnExpandMinus'),
         btnExtendSquare: document.getElementById('btnExtendSquare'),
         btnAutoFace: document.getElementById('btnAutoFace'),
         btnResetCrop: document.getElementById('btnResetCrop'),
@@ -2329,6 +2333,9 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
 
       function onCropPointerDown(e) {
         if (!state.sourceImage) return;
+        if (els.cropPreviewCanvas && typeof els.cropPreviewCanvas.focus === 'function') {
+          els.cropPreviewCanvas.focus({ preventScroll: true });
+        }
         const pos = getPointerCanvasPos(e);
         const bx = state.cropBox.x * state.previewScale;
         const by = state.cropBox.y * state.previewScale;
@@ -2384,13 +2391,55 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
       window.addEventListener('touchmove', onCropPointerMove, { passive: false });
       window.addEventListener('touchend', onCropPointerUp);
 
+      // Keyboard 4-Arrow Key Positioning for the Blue Square Selection Box
+      window.addEventListener('keydown', (e) => {
+        if (!state.sourceImage) return;
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+        if (document.activeElement && document.activeElement.isContentEditable) return;
+
+        // Ignore if a modal dialog is currently open
+        const anyModalOpen = [
+          els.webcamModal,
+          els.extendSquareModal,
+          els.codeModal,
+          els.printFallbackModal,
+          els.miniBrowserModal,
+        ].some((m) => m && !m.classList.contains('hidden'));
+        if (anyModalOpen) return;
+
+        const step = e.shiftKey ? 10 : 2;
+        let moved = false;
+
+        if (e.key === 'ArrowLeft') {
+          state.cropBox.x -= step;
+          moved = true;
+        } else if (e.key === 'ArrowRight') {
+          state.cropBox.x += step;
+          moved = true;
+        } else if (e.key === 'ArrowUp') {
+          state.cropBox.y -= step;
+          moved = true;
+        } else if (e.key === 'ArrowDown') {
+          state.cropBox.y += step;
+          moved = true;
+        }
+
+        if (moved) {
+          e.preventDefault();
+          clampCropBox();
+          drawCropPreview();
+          scheduleRender();
+        }
+      });
+
       els.btnResetCrop.addEventListener('click', () => {
         resetCropToCenter();
         scheduleRender();
       });
 
       /**
-       * Expands the current source image by 5% horizontally and 5% vertically (2.5% per side)
+       * Expands the current source image by +5% horizontally and +5% vertically (2.5% per side)
        * by clamping/extruding the outermost row and column of pixels outward, and scales the
        * active square crop box proportionally so the user can frame wider around the subject.
        */
@@ -2457,50 +2506,99 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         showToast(`Expanded source +5% (${newW}×${newH})`);
       }
 
-      els.btnExpandCanvas.addEventListener('click', expandSourceImageBy5Percent);
-
-      // =========================================================================
-      // 6B. OFFLINE EXTEND TO 1:1 SQUARE ENGINE (NO API KEY REQUIRED)
-      // =========================================================================
-      let currentExtendMode = 'edge'; // 'edge' | 'blur' | 'mirror' | 'solid'
-
       /**
-       * Samples the average RGB color around the 4 outer border edges of the image.
+       * Shrinks/trims the current source image by -5% horizontally and -5% vertically (2.5% per side)
+       * and scales the active square crop box proportionally inward.
        */
-      function sampleAverageBorderColor(img, w, h) {
-        const probeSize = 64;
-        const probe = createCanvas(probeSize, probeSize);
-        const pCtx = probe.getContext('2d');
-        pCtx.drawImage(img, 0, 0, probeSize, probeSize);
-        const data = pCtx.getImageData(0, 0, probeSize, probeSize).data;
+      function shrinkSourceImageBy5Percent() {
+        if (!state.sourceImage) return;
+        const srcW = state.sourceWidth;
+        const srcH = state.sourceHeight;
 
-        let r = 0, g = 0, b = 0, count = 0;
-        for (let y = 0; y < probeSize; y++) {
-          for (let x = 0; x < probeSize; x++) {
-            if (x < 3 || x >= probeSize - 3 || y < 3 || y >= probeSize - 3) {
-              const idx = (y * probeSize + x) * 4;
-              r += data[idx];
-              g += data[idx + 1];
-              b += data[idx + 2];
-              count++;
-            }
-          }
+        if (srcW <= 64 || srcH <= 64) {
+          showToast('Minimum canvas size reached', 'info');
+          return;
         }
-        if (!count) return 'rgb(245, 245, 243)';
-        return `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+
+        const trimW = Math.max(2, Math.round(srcW * 0.05));
+        const trimH = Math.max(2, Math.round(srcH * 0.05));
+        const cutLeft = Math.floor(trimW / 2);
+        const cutTop = Math.floor(trimH / 2);
+
+        const newW = Math.max(64, srcW - trimW);
+        const newH = Math.max(64, srcH - trimH);
+
+        const shrunk = createCanvas(newW, newH);
+        const ctx = shrunk.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(state.sourceImage, cutLeft, cutTop, newW, newH, 0, 0, newW, newH);
+
+        const prevCrop = { ...state.cropBox };
+        state.activeSampleIndex = -1;
+        updateSampleThumbHighlights();
+
+        state.sourceImage = shrunk;
+        state.sourceWidth = newW;
+        state.sourceHeight = newH;
+        els.sourceDimensionsBadge.textContent = `${newW}×${newH}`;
+
+        const maxNewSide = Math.min(newW, newH);
+        const newCropSize = Math.max(32, Math.min(maxNewSide, Math.round(prevCrop.size * 0.95)));
+        const prevCenterX = prevCrop.x + prevCrop.size / 2 - cutLeft;
+        const prevCenterY = prevCrop.y + prevCrop.size / 2 - cutTop;
+
+        state.cropBox = {
+          x: prevCenterX - newCropSize / 2,
+          y: prevCenterY - newCropSize / 2,
+          size: newCropSize,
+        };
+        clampCropBox();
+        drawCropPreview();
+        scheduleRender();
+        showToast(`Trimmed source -5% (${newW}×${newH})`);
       }
 
-      /**
-       * Generates a 1:1 square canvas from a rectangular source image using pure client-side
-       * border synthesis ('edge' stretch, 'blur' ambient fill, 'mirror' reflection, or 'solid' auto-color).
-       */
+      els.btnExpandPlus.addEventListener('click', expandSourceImageBy5Percent);
+      els.btnExpandMinus.addEventListener('click', shrinkSourceImageBy5Percent);
+
+      // Offline Extend to 1:1 Square Logic (100% Client-Side)
+      let currentExtendMode = 'edge';
+
+      function sampleAverageBorderColor(imgEl, w, h) {
+        try {
+          const probe = createCanvas(Math.min(64, w), Math.min(64, h));
+          const pCtx = probe.getContext('2d');
+          pCtx.drawImage(imgEl, 0, 0, probe.width, probe.height);
+          const data = pCtx.getImageData(0, 0, probe.width, probe.height).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let y = 0; y < probe.height; y++) {
+            for (let x = 0; x < probe.width; x++) {
+              if (x === 0 || y === 0 || x === probe.width - 1 || y === probe.height - 1) {
+                const idx = (y * probe.width + x) * 4;
+                r += data[idx];
+                g += data[idx + 1];
+                b += data[idx + 2];
+                count++;
+              }
+            }
+          }
+          if (count > 0) {
+            return `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+          }
+        } catch {
+          // Fallback neutral studio background
+        }
+        return 'rgb(244, 239, 230)';
+      }
+
       function buildExtendedSquareCanvas(mode = 'edge', featherPct = 60, maxPreviewDim = 0) {
         const srcW = state.sourceWidth;
         const srcH = state.sourceHeight;
-        const fullSq = Math.max(srcW, srcH);
-        const scale = maxPreviewDim > 0 ? Math.min(1, maxPreviewDim / fullSq) : 1;
+        const rawSq = Math.max(srcW, srcH);
+        const scale = maxPreviewDim > 0 && rawSq > maxPreviewDim ? maxPreviewDim / rawSq : 1;
 
-        const sq = Math.max(32, Math.round(fullSq * scale));
+        const sq = Math.max(32, Math.round(rawSq * scale));
         const drawW = Math.max(1, Math.round(srcW * scale));
         const drawH = Math.max(1, Math.round(srcH * scale));
         const offsetX = Math.floor((sq - drawW) / 2);
@@ -2516,41 +2614,42 @@ second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
         ctx.fillRect(0, 0, sq, sq);
 
         if (mode === 'blur') {
-          // Ambient blurred cover-fill backdrop
-          const blurRadius = Math.max(12, Math.round(sq * 0.045));
+          const blurPx = Math.max(8, Math.round(sq * 0.04));
           ctx.save();
-          ctx.filter = `blur(${blurRadius}px) brightness(0.96)`;
-          const coverScale = Math.max(sq / srcW, sq / srcH) * 1.12;
-          const cw = srcW * coverScale;
-          const ch = srcH * coverScale;
-          ctx.drawImage(state.sourceImage, (sq - cw) / 2, (sq - ch) / 2, cw, ch);
+          ctx.filter = `blur(${blurPx}px)`;
+          ctx.drawImage(state.sourceImage, -blurPx, -blurPx, sq + blurPx * 2, sq + blurPx * 2);
           ctx.restore();
         } else if (mode === 'mirror') {
-          // Reflected padding on left/right or top/bottom margins
           if (offsetX > 0) {
+            const leftPad = offsetX;
+            const rightPad = sq - (offsetX + drawW);
             ctx.save();
-            ctx.translate(offsetX, 0);
+            ctx.translate(offsetX, offsetY);
             ctx.scale(-1, 1);
-            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, 0, offsetY, drawW, drawH);
+            ctx.drawImage(state.sourceImage, 0, 0, Math.min(srcW, Math.ceil(leftPad / scale)), srcH, 0, 0, Math.min(drawW, leftPad), drawH);
             ctx.restore();
 
             ctx.save();
-            ctx.translate(offsetX + drawW * 2, 0);
+            ctx.translate(offsetX + drawW + Math.min(drawW, rightPad), offsetY);
             ctx.scale(-1, 1);
-            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, 0, offsetY, drawW, drawH);
+            const sliceW = Math.min(srcW, Math.ceil(rightPad / scale));
+            ctx.drawImage(state.sourceImage, srcW - sliceW, 0, sliceW, srcH, 0, 0, Math.min(drawW, rightPad), drawH);
             ctx.restore();
           }
           if (offsetY > 0) {
+            const topPad = offsetY;
+            const botPad = sq - (offsetY + drawH);
             ctx.save();
-            ctx.translate(0, offsetY);
+            ctx.translate(offsetX, offsetY);
             ctx.scale(1, -1);
-            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, offsetX, 0, drawW, drawH);
+            ctx.drawImage(state.sourceImage, 0, 0, srcW, Math.min(srcH, Math.ceil(topPad / scale)), 0, 0, drawW, Math.min(drawH, topPad));
             ctx.restore();
 
             ctx.save();
-            ctx.translate(0, offsetY + drawH * 2);
+            ctx.translate(offsetX, offsetY + drawH + Math.min(drawH, botPad));
             ctx.scale(1, -1);
-            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, offsetX, 0, drawW, drawH);
+            const sliceH = Math.min(srcH, Math.ceil(botPad / scale));
+            ctx.drawImage(state.sourceImage, 0, srcH - sliceH, srcW, sliceH, 0, 0, drawW, Math.min(drawH, botPad));
             ctx.restore();
           }
         } else if (mode === 'edge') {
