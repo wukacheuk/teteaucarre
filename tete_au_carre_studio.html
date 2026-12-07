@@ -1,0 +1,3840 @@
+<!-- Build Version: 2026-12-07 21:31:00 HKT | In-App Mini Photo Browser + PNG Auto-Save + 3cm Artwork Edge Margins -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tête au Carré — Strip-Interlace Kaleidoscope Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studioBg: '#F7F7F5',
+            studioPanel: '#FFFFFF',
+            studioSubtle: '#EFECE6',
+            studioBorder: '#E4E4E0',
+            studioInk: '#141413',
+            studioMuted: '#6E6D68',
+            studioAccent: '#2563EB',
+            studioPrint: '#059669',
+          }
+        },
+      },
+    };
+  </script>
+  <style id="dynamicPrintPageStyle">
+    @page {
+      margin: 10mm;
+    }
+  </style>
+  <style>
+    /* Strict Single-Page Zero-Scroll Viewport Lock */
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background-color: #F7F7F5;
+      color: #141413;
+    }
+
+    /* Subtle gallery paper dot matrix for output stage */
+    .studio-mat {
+      background-color: #F7F7F5;
+      background-image: radial-gradient(#D6D5CE 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* Tactile Custom Range Slider */
+    input[type="range"].stripe-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].stripe-slider:focus {
+      outline: none;
+    }
+    input[type="range"].stripe-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        #2563EB 0%,
+        #2563EB var(--slider-pct, 48.27%),
+        #E4E4E0 var(--slider-pct, 48.27%),
+        #E4E4E0 100%
+      );
+      border: 1px solid #D8D7D2;
+    }
+    input[type="range"].stripe-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      background-color: #2563EB;
+      height: 18px;
+      width: 18px;
+      border-radius: 999px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.28), 0 0 0 1px rgba(37, 99, 235, 0.35);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"].stripe-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background-color: #1D4ED8;
+    }
+    input[type="range"].stripe-slider:active::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+    input[type="range"].stripe-slider::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #E4E4E0;
+      border: 1px solid #D8D7D2;
+    }
+    input[type="range"].stripe-slider::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: #2563EB;
+    }
+    input[type="range"].stripe-slider::-moz-range-thumb {
+      background-color: #2563EB;
+      height: 18px;
+      width: 18px;
+      border-radius: 999px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.28);
+    }
+
+    /* Crop overlay touch/drag discipline */
+    .crop-overlay {
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Hide print-only containers on screen */
+    #printSheetContainer,
+    #printFourUpContainer {
+      display: none;
+    }
+
+    /* Dedicated Print Stylesheet */
+    @media print {
+      html, body {
+        height: auto !important;
+        max-height: none !important;
+        width: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #141413 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Hide all interactive UI */
+      #appShell,
+      #toastBanner,
+      #codeModal,
+      #webcamModal,
+      #printFallbackModal,
+      #urlPopover {
+        display: none !important;
+      }
+
+      /* Mode 1 & 2: Single Image / 6-Step Sheet */
+      body.print-mode-single #printSheetContainer {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 94vh;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        background: #ffffff !important;
+        color: #141413 !important;
+      }
+
+      #printSheetImage {
+        max-width: 100%;
+        max-height: 86vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border: 1px solid #d4d4d0;
+        box-shadow: none !important;
+      }
+
+      #printSheetCaption {
+        margin-top: 10px;
+        font-family: 'Inter', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: #141413 !important;
+      }
+
+      /* Mode 3: 6-Up A4 Portrait Sheet (210mm x 297mm, six 6.1cm x 6.1cm R9mm framed tiles on 1 single page, exact 3cm left/right margins) */
+      body.print-mode-fourup #printFourUpContainer {
+        display: block !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 210mm !important;
+        min-width: 210mm !important;
+        max-width: 210mm !important;
+        height: 297mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      #printFourUpContainer .fourup-cell {
+        position: absolute !important;
+        width: 61mm !important;
+        margin: 0 !important;
+      }
+
+      /* Left column: artwork edge exact 30mm (3cm) from left paper edge (outer frame at 26mm + 4mm border = 30mm) */
+      #printFourUpContainer .fourup-cell:nth-child(odd) {
+        left: 26mm !important;
+      }
+
+      /* Right column: artwork edge exact 30mm (3cm) from right paper edge (outer frame at 123mm, 123 + 61 - 4 = 180mm -> 30mm from 210mm right edge) */
+      #printFourUpContainer .fourup-cell:nth-child(even) {
+        left: 123mm !important;
+      }
+
+      /* 3 balanced vertical rows across 297mm A4 height */
+      #printFourUpContainer .fourup-cell:nth-child(1),
+      #printFourUpContainer .fourup-cell:nth-child(2) {
+        top: 23mm !important;
+      }
+      #printFourUpContainer .fourup-cell:nth-child(3),
+      #printFourUpContainer .fourup-cell:nth-child(4) {
+        top: 109mm !important;
+      }
+      #printFourUpContainer .fourup-cell:nth-child(5),
+      #printFourUpContainer .fourup-cell:nth-child(6) {
+        top: 195mm !important;
+      }
+
+      .fourup-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 6.1cm;
+      }
+
+      .fourup-frame {
+        position: relative;
+        width: 6.1cm;
+        height: 6.1cm;
+        padding: 4mm;
+        background: #ffffff !important;
+        border: 0.35mm dashed #000000 !important;
+        border-radius: 9mm !important;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .fourup-scissor {
+        position: absolute;
+        top: -2.2mm;
+        left: 11mm;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 9pt;
+        line-height: 1;
+        padding: 0 0.8mm;
+        font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
+        pointer-events: none;
+      }
+
+      .fourup-cell img {
+        width: 5.3cm !important;
+        height: 5.3cm !important;
+        max-width: 5.3cm !important;
+        max-height: 5.3cm !important;
+        object-fit: contain;
+        display: block;
+        border: none !important;
+        box-sizing: border-box;
+      }
+
+      .fourup-caption {
+        margin-top: 1.5mm;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 8pt;
+        font-weight: 600;
+        color: #141413 !important;
+        text-align: center;
+        letter-spacing: 0.02em;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased select-none">
+
+  <!-- Dedicated Print Container 1: Single Image / 6-Step Sheet -->
+  <div id="printSheetContainer" aria-hidden="true">
+    <img id="printSheetImage" alt="Tête au Carré Print Output" />
+    <div id="printSheetCaption">Tête au Carré — Strip-Interlace Artwork (75 strips)</div>
+    <div id="printSheetSubcaption">Orthogonal 4-Quadrant Mirror &amp; Strip Weave</div>
+  </div>
+
+  <!-- Dedicated Print Container 2: 6-Up A4 Portrait Sheet (Selected, Original, 25, 50, 75, 100 • 6.1cm x 6.1cm R9mm framed tiles) -->
+  <div id="printFourUpContainer" aria-hidden="true">
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="sixUpImgSelected" alt="Selected strips artwork (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="sixUpCapSelected" class="fourup-caption">75 strips (Selected • 6.1 × 6.1 cm • R9mm)</div>
+    </div>
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="sixUpImgOriginal" alt="Original square image (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="sixUpCapOriginal" class="fourup-caption">Original Image (6.1 × 6.1 cm • R9mm)</div>
+    </div>
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="fourUpImg25" alt="25 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="fourUpCap25" class="fourup-caption">25 strips (6.1 × 6.1 cm • R9mm)</div>
+    </div>
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="fourUpImg50" alt="50 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="fourUpCap50" class="fourup-caption">50 strips (6.1 × 6.1 cm • R9mm)</div>
+    </div>
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="fourUpImg75" alt="75 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="fourUpCap75" class="fourup-caption">75 strips (6.1 × 6.1 cm • R9mm)</div>
+    </div>
+    <div class="fourup-cell">
+      <div class="fourup-frame">
+        <span class="fourup-scissor" aria-hidden="true">✂</span>
+        <img id="fourUpImg100" alt="100 strips artwork (5.3cm image in 6.1cm R9mm frame)" />
+      </div>
+      <div id="fourUpCap100" class="fourup-caption">100 strips (6.1 × 6.1 cm • R9mm)</div>
+    </div>
+  </div>
+
+  <!-- Main Single-Screen Application Shell -->
+  <div id="appShell" class="h-[100dvh] max-h-[100dvh] w-screen overflow-hidden flex flex-col bg-studioBg text-studioInk">
+
+    <!-- Compact 48px Top Header Bar -->
+    <header class="h-12 shrink-0 px-3 sm:px-4 border-b border-studioBorder bg-studioPanel flex items-center justify-between gap-2 z-20">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-studioAccent/10 border border-studioAccent/25 text-studioAccent flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="12" y1="3" x2="12" y2="21" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <rect x="7.5" y="7.5" width="9" height="9" />
+          </svg>
+        </div>
+        <h1 class="text-sm font-semibold tracking-tight text-studioInk truncate">
+          Tête au Carré <span class="text-studioMuted font-normal hidden xl:inline">— Strip-Interlace Kaleidoscope Studio</span>
+        </h1>
+      </div>
+
+      <!-- Center Segmented Output Mode Switcher -->
+      <div class="flex items-center p-0.5 rounded-lg bg-studioBg border border-studioBorder shrink-0" role="tablist" aria-label="Output View Mode">
+        <button id="btnModeFinal" type="button" role="tab" aria-selected="true" class="py-1 px-2.5 rounded-md text-xs font-semibold bg-studioPanel text-studioInk shadow-sm border border-studioBorder/80 transition">
+          Final Result
+        </button>
+        <button id="btnModePipeline" type="button" role="tab" aria-selected="false" class="py-1 px-2.5 rounded-md text-xs font-medium text-studioMuted hover:text-studioInk transition">
+          6-Step Pipeline
+        </button>
+      </div>
+
+      <!-- Right Action Toolbar -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnViewCode" type="button" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition" title="View Python source code">
+          <svg class="w-3.5 h-3.5 text-studioMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span class="hidden xl:inline">Python</span>
+        </button>
+
+        <button id="btnDownloadPng" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studioAccent hover:bg-blue-700 text-white transition shadow-sm" title="Download high-resolution PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hidden sm:inline">Download PNG</span>
+        </button>
+        <!-- Print Controls Group (4 Print Formats + Prominent Print Output Button) -->
+        <div class="inline-flex items-center rounded-lg bg-emerald-50 border border-emerald-200 p-0.5">
+          <select id="printTargetSelect" aria-label="Select print layout" class="bg-transparent text-[11px] font-medium text-emerald-900 pl-2 pr-1 py-1 focus:outline-none cursor-pointer max-w-[140px] sm:max-w-[245px] truncate">
+            <option value="final">Final Artwork</option>
+            <option value="original">Original Image</option>
+            <option value="pipeline">6-Step Sheet</option>
+            <option value="fourup">6-Up A4 (Selected/Orig + 25–100 • 6.1cm R9mm)</option>
+          </select>
+          <button id="btnPrintOutput" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-studioPrint hover:bg-emerald-700 text-white transition shadow-sm cursor-pointer shrink-0" title="Print artwork directly to printer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print Output</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace (Exact calc(100dvh - 48px), zero overflow) -->
+    <main class="flex-1 grid grid-cols-1 md:grid-cols-[320px_1fr] h-[calc(100dvh-48px)] max-h-[calc(100dvh-48px)] overflow-hidden">
+
+      <!-- Left Control Rail (320px, fits cleanly with zero vertical scrolling) -->
+      <aside id="dropZone" class="h-full border-r border-studioBorder bg-studioPanel p-3 flex flex-col justify-between gap-2 overflow-hidden">
+        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+        <!-- Section 1: Image Source & 3 Built-In Portraits -->
+        <div class="space-y-1.5 shrink-0">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-studioMuted">1. Image Source</span>
+            <span id="sourceDimensionsBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studioBg border border-studioBorder text-studioInk">750×750</span>
+          </div>
+
+          <!-- Source Action Buttons -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btnRailUpload" type="button" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">
+              <svg class="w-3 h-3 text-studioAccent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Upload</span>
+            </button>
+
+            <button id="btnRailWebcam" type="button" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">
+              <svg class="w-3 h-3 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Webcam</span>
+            </button>
+
+            <button id="btnRailUrl" type="button" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition" title="Open In-App Mini Photo Browser or paste image URL">
+              <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Browse</span>
+            </button>
+          </div>
+
+          <!-- Inline Compact URL Input Bar -->
+          <div id="urlPopover" style="display: none;" class="flex-col gap-1 pt-0.5">
+            <div class="flex items-center gap-1">
+              <input id="imageUrlInput" type="url" placeholder="https://... (paste image URL)" class="flex-1 min-w-0 px-2 py-1 text-[11px] rounded-md bg-studioBg border border-studioBorder text-studioInk focus:outline-none focus:border-studioAccent" />
+              <button id="btnOpenMiniBrowser" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 transition shrink-0" title="Open In-App Photo Browser">Web</button>
+              <button id="btnUrlLoad" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-studioAccent text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-wait transition shrink-0">Go</button>
+            </div>
+            <p id="urlStatusMsg" class="hidden text-[10px] font-medium leading-tight px-0.5 truncate"></p>
+          </div>
+
+          <!-- 3 Clickable Sample Portrait Thumbnails -->
+          <div id="sampleGallery" class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Section 2: Compact Interactive Square Cropper -->
+        <div class="space-y-1 shrink-0 border-t border-studioBorder pt-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-studioMuted truncate">2. Framing</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnExpandCanvas" type="button" class="inline-flex items-center justify-center gap-0.5 h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition" title="Expand source image by 5% vertically & horizontally using outer edge pixels">
+                <span>Expand</span>
+              </button>
+              <button id="btnExtendSquare" type="button" class="inline-flex items-center justify-center gap-1 h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition" title="Extend rectangular image to 1:1 square offline without cropping">
+                <span>Extend</span>
+              </button>
+              <button id="btnAutoFace" type="button" class="inline-flex items-center justify-center gap-1 h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition" title="Auto-detect face bounding box">
+                <span>Face</span>
+              </button>
+              <button id="btnResetCrop" type="button" class="inline-flex items-center justify-center h-[22px] px-1.5 rounded text-[10px] font-medium leading-none whitespace-nowrap bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">
+                Center
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-[142px] rounded-lg bg-studioBg border border-studioBorder flex items-center justify-center overflow-hidden relative">
+            <canvas id="cropPreviewCanvas" class="max-w-full max-h-[138px] block crop-overlay cursor-move"></canvas>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] text-studioMuted font-mono">
+            <span>Drag box / corner</span>
+            <span id="cropCoordsLabel">0,0 • 750×750</span>
+          </div>
+        </div>
+
+        <!-- Section 3: Prominent Stripe Count Slider Bar (num_strip) -->
+        <div class="space-y-1.5 shrink-0 border-t border-studioBorder pt-2">
+          <div class="flex items-center justify-between gap-1">
+            <label for="stripSlider" class="text-[11px] font-semibold uppercase tracking-wider text-studioMuted">
+              3. Strip Interlace (<span class="font-mono lowercase text-studioInk">num_strip</span>)
+            </label>
+            <div class="flex items-center gap-1">
+              <button id="btnStepDown" type="button" class="w-5 h-5 rounded bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-mono text-xs flex items-center justify-center transition" title="Decrease stripes by 1">−</button>
+              <span id="stripCountBadge" class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-studioAccent border border-blue-200 min-w-[78px] text-center">
+                75 strips
+              </span>
+              <button id="btnStepUp" type="button" class="w-5 h-5 rounded bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-mono text-xs flex items-center justify-center transition" title="Increase stripes by 1">+</button>
+            </div>
+          </div>
+
+          <!-- Primary Tactile Range Slider Bar -->
+          <div class="px-0.5">
+            <input id="stripSlider" type="range" min="5" max="150" step="1" value="75" class="stripe-slider" aria-label="Number of stripes" />
+            <div class="flex items-center justify-between text-[9px] font-mono text-studioMuted -mt-1 px-0.5">
+              <span>5</span>
+              <span>50</span>
+              <span>100</span>
+              <span>150</span>
+            </div>
+          </div>
+
+          <!-- Quick Preset Pills -->
+          <div class="grid grid-cols-5 gap-1 pt-0.5" role="group" aria-label="Stripe count presets">
+            <button type="button" data-preset="25" class="preset-pill py-1 rounded text-[10px] font-mono font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">25</button>
+            <button type="button" data-preset="50" class="preset-pill py-1 rounded text-[10px] font-mono font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">50</button>
+            <button type="button" data-preset="75" class="preset-pill py-1 rounded text-[10px] font-mono font-semibold bg-studioAccent text-white border border-studioAccent transition">75</button>
+            <button type="button" data-preset="100" class="preset-pill py-1 rounded text-[10px] font-mono font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">100</button>
+            <button type="button" data-preset="125" class="preset-pill py-1 rounded text-[10px] font-mono font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition">125</button>
+          </div>
+
+          <!-- Live Computed Dimensions Summary -->
+          <div class="flex items-center justify-between text-[10px] font-mono bg-studioBg border border-studioBorder rounded-md px-2 py-1 text-studioMuted">
+            <span>alignedPx: <strong id="inlineAlignedPx" class="text-studioInk font-semibold">750×750</strong></span>
+            <span>strip_width: <strong id="inlineStripWidth" class="text-studioAccent font-semibold">20px</strong></span>
+          </div>
+        </div>
+
+        <!-- Section 4: Live Python-Logic Telemetry Card -->
+        <div class="rounded-lg bg-studioBg border border-studioBorder p-2 font-mono text-[10px] text-studioMuted space-y-1 shrink-0">
+          <div class="flex items-center justify-between text-studioInk font-semibold border-b border-studioBorder pb-1">
+            <span>PYTHON TELEMETRY</span>
+            <span id="renderTimeLabel" class="text-emerald-700">2ms</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-0.5">
+            <div class="flex justify-between">
+              <span>Sq Crop:</span>
+              <span id="telSq" class="text-studioInk">750×750</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Aligned:</span>
+              <span id="telAligned" class="text-studioInk">750×750</span>
+            </div>
+            <div class="flex justify-between">
+              <span>2×2 Grid:</span>
+              <span id="telGrid" class="text-studioInk">1500×1500</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Strip W:</span>
+              <span id="telStripW" class="text-studioAccent font-semibold">20px</span>
+            </div>
+            <div class="col-span-2 flex justify-between border-t border-studioBorder/70 pt-0.5 mt-0.5">
+              <span>Label (3.5cm):</span>
+              <span id="telLabelContrast" class="text-studioInk font-semibold">White + Black Glow</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Output Canvas Panel (1fr, centered flexbox, zero overflow) -->
+      <section class="h-full w-full overflow-hidden studio-mat p-3 sm:p-5 flex flex-col items-center justify-center relative">
+
+        <!-- View A: Final Result Hero View -->
+        <div id="finalViewContainer" class="w-full h-full flex flex-col items-center justify-center overflow-hidden gap-2.5">
+          <!-- Gallery Mat Frame -->
+          <div class="flex-1 min-h-0 max-h-full max-w-full flex items-center justify-center p-2.5 sm:p-4 rounded-xl bg-studioPanel border border-studioBorder shadow-[0_8px_30px_rgba(20,20,19,0.06)]">
+            <canvas id="finalOutputCanvas" class="max-h-full max-w-full w-auto h-auto object-contain block rounded bg-white"></canvas>
+          </div>
+          <!-- Subtle Caption Bar -->
+          <div class="shrink-0 flex items-center gap-3 px-3.5 py-1 rounded-full bg-studioPanel border border-studioBorder text-[11px] font-mono text-studioMuted shadow-sm">
+            <span class="inline-flex items-center gap-1.5 text-studioInk font-semibold">
+              <span class="w-2 h-2 rounded-full bg-studioPrint"></span>
+              second_img_clockwise
+            </span>
+            <span>•</span>
+            <span id="finalResCaption">1500 × 1500 px</span>
+            <span>•</span>
+            <span id="finalStripCaption" class="text-studioAccent font-semibold">75 strips</span>
+          </div>
+        </div>
+
+        <!-- View B: 6-Step Pipeline 3x2 Grid (Fits 100% within viewport height) -->
+        <div id="pipelineViewContainer" class="hidden w-full h-full grid grid-cols-3 grid-rows-2 gap-2.5 sm:gap-3 overflow-hidden">
+          <!-- Stage 1 -->
+          <button type="button" data-stage="1" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-studioBorder hover:border-studioAccent p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to return to Final Result view">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioInk truncate">1. Square Crop</span>
+              <span class="font-mono text-[10px] text-studioMuted">img (1:1)</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage1Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioMuted font-mono shrink-0">height % N == 0</span>
+          </button>
+
+          <!-- Stage 2 -->
+          <button type="button" data-stage="2" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-studioBorder hover:border-studioAccent p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to return to Final Result view">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioInk truncate">2. 4-Quadrant Mirror</span>
+              <span class="font-mono text-[10px] text-studioMuted">combined_img</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage2Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioMuted font-mono shrink-0">2W × 2H reflection</span>
+          </button>
+
+          <!-- Stage 3 -->
+          <button type="button" data-stage="3" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-studioBorder hover:border-studioAccent p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to return to Final Result view">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioInk truncate">3. 1st Strip Interlace</span>
+              <span class="font-mono text-[10px] text-studioMuted">first_img</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage3Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioMuted font-mono shrink-0">Outside-in vertical weave</span>
+          </button>
+
+          <!-- Stage 4 -->
+          <button type="button" data-stage="4" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-studioBorder hover:border-studioAccent p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to return to Final Result view">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioInk truncate">4. 90° CW Rotation</span>
+              <span class="font-mono text-[10px] text-studioMuted">first_img_clockwise</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage4Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioMuted font-mono shrink-0">rotate(-90, expand=True)</span>
+          </button>
+
+          <!-- Stage 5 -->
+          <button type="button" data-stage="5" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-studioBorder hover:border-studioAccent p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to return to Final Result view">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioInk truncate">5. 2nd Strip Interlace</span>
+              <span class="font-mono text-[10px] text-studioMuted">second_img</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage5Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioMuted font-mono shrink-0">Orthogonal outside-in weave</span>
+          </button>
+
+          <!-- Stage 6 -->
+          <button type="button" data-stage="6" class="stage-card group h-full w-full min-h-0 rounded-xl bg-studioPanel border border-emerald-300 hover:border-studioPrint p-2 flex flex-col items-center justify-between overflow-hidden transition text-left shadow-sm" title="Click to enlarge Final Result">
+            <div class="w-full flex items-center justify-between text-[11px] shrink-0">
+              <span class="font-semibold text-studioPrint truncate">6. Final 90° CW Result</span>
+              <span class="font-mono text-[10px] text-studioPrint">second_img_clockwise</span>
+            </div>
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center py-1 overflow-hidden">
+              <canvas id="stage6Canvas" class="max-h-full max-w-full w-auto h-auto object-contain rounded"></canvas>
+            </div>
+            <span class="text-[10px] text-studioPrint font-mono shrink-0">Click any card to enlarge</span>
+          </button>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Webcam Snapshot Modal -->
+  <div id="webcamModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-studioPanel border border-studioBorder rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-studioInk">Webcam Portrait Capture</h3>
+          <p id="webcamStatusText" class="text-[11px] text-studioMuted truncate">Initializing camera stream...</p>
+        </div>
+        <button id="btnWebcamCancel" type="button" class="text-studioMuted hover:text-studioInk p-1 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Camera Device Selector (for Chrome when virtual cameras like OBS/Snap/DroidCam block default video:true) -->
+      <div id="webcamDeviceRow" class="hidden flex items-center gap-2">
+        <label for="webcamDeviceSelect" class="text-[11px] font-medium text-studioMuted shrink-0">Camera:</label>
+        <select id="webcamDeviceSelect" class="flex-1 min-w-0 px-2 py-1 text-[11px] rounded-md bg-studioBg border border-studioBorder text-studioInk focus:outline-none focus:border-studioAccent truncate"></select>
+        <button id="btnWebcamRetryDevice" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition shrink-0">Retry</button>
+      </div>
+
+      <div class="rounded-xl overflow-hidden bg-black aspect-square border border-studioBorder relative flex items-center justify-center">
+        <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+        <div id="webcamFallbackBox" class="hidden absolute inset-0 p-5 flex flex-col items-center justify-center text-center bg-neutral-900/95 text-white gap-3">
+          <p id="webcamErrorDetail" class="text-xs text-neutral-300 leading-relaxed">
+            Chrome's hardware camera driver timed out starting the video stream.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+            <button id="btnWebcamRetryNow" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition shadow">
+              Retry Camera
+            </button>
+            <button id="btnOpenInEdge" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-neutral-700 hover:bg-neutral-600 text-white cursor-pointer transition shadow">
+              Open in Edge
+            </button>
+            <label for="nativeCameraInput" class="px-3 py-2 rounded-lg text-xs font-semibold bg-studioAccent hover:bg-blue-700 text-white cursor-pointer transition shadow">
+              Choose / Take Photo
+            </label>
+          </div>
+          <input id="nativeCameraInput" type="file" accept="image/*" capture="user" class="hidden" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnWebcamClose2" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studioBg border border-studioBorder text-studioInk hover:bg-studioSubtle">Cancel</button>
+        <button id="btnWebcamCapture" type="button" disabled class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-studioAccent text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Capture Frame</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Extend to Square Modal (100% Client-Side, No API Key Required) -->
+  <div id="extendSquareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-studioPanel border border-studioBorder rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-studioInk">Offline Extend to 1:1 Square</h3>
+          <p id="extendDimensionsSubtitle" class="text-[11px] text-studioMuted">Expand rectangular image without cropping</p>
+        </div>
+        <button id="btnExtendClose" type="button" class="text-studioMuted hover:text-studioInk p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 4 Offline Extension Mode Tabs -->
+      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-studioBg border border-studioBorder" role="tablist">
+        <button type="button" data-extend-mode="edge" class="extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-studioPanel text-studioInk shadow-sm border border-studioBorder/80 transition">Edge Stretch</button>
+        <button type="button" data-extend-mode="blur" class="extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-medium text-studioMuted hover:text-studioInk transition">Ambient Blur</button>
+        <button type="button" data-extend-mode="mirror" class="extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-medium text-studioMuted hover:text-studioInk transition">Mirror Pad</button>
+        <button type="button" data-extend-mode="solid" class="extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-medium text-studioMuted hover:text-studioInk transition">Auto Color</button>
+      </div>
+
+      <!-- Live Square Preview -->
+      <div class="w-full aspect-square max-h-[260px] mx-auto rounded-xl studio-mat border border-studioBorder flex items-center justify-center p-2 overflow-hidden">
+        <canvas id="extendPreviewCanvas" class="max-w-full max-h-full w-auto h-auto object-contain rounded shadow-sm bg-white"></canvas>
+      </div>
+
+      <!-- Feather / Seam Blend Slider -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-medium text-studioMuted">Seam Softness / Blend</span>
+          <span id="extendFeatherLabel" class="font-mono font-semibold text-studioInk">60%</span>
+        </div>
+        <input id="extendFeatherSlider" type="range" min="0" max="100" step="5" value="60" class="stripe-slider" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnExtendCancel2" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studioBg border border-studioBorder text-studioInk hover:bg-studioSubtle">Cancel</button>
+        <button id="btnExtendApply" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">Apply Square Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Python Reference Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-studioPanel border border-studioBorder rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-studioBorder flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-semibold text-sm text-studioInk">Reference Python Implementation</h3>
+          <p class="text-[11px] text-studioMuted">Exact PIL / OpenCV Tête au Carré algorithm</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnCopyPython" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-studioBg border border-studioBorder text-studioInk hover:bg-studioSubtle transition">Copy Code</button>
+          <button id="btnCloseCodeModal" type="button" class="p-1 rounded-lg text-studioMuted hover:text-studioInk">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto bg-studioBg text-studioInk font-mono text-[11px] leading-relaxed">
+        <pre id="pythonCodeBlock"><code># Tête au Carré — Strip-Interlace Kaleidoscope Algorithm
+num_strip = 75
+
+# 1. Center-crop input image to a 1:1 square
+width, height = img.size
+diff = abs(width - height)
+if width &gt; height:
+    img = img.crop((diff // 2, 0, width - (diff - diff // 2), height))
+elif width &lt; height:
+    img = img.crop((0, diff // 2, width, height - (diff - diff // 2)))
+
+# 2. Align dimensions so height % num_strip == 0
+width, height = img.size
+while height % num_strip != 0:
+    height += 1
+    width += 1
+strip_width = int(width * 2 / num_strip)
+
+# 3. Create 4 mirrored quadrants (2W x 2H)
+top_right_img = img.resize((width, height))
+top_left_img  = top_right_img.transpose(Image.FLIP_LEFT_RIGHT)
+bot_right_img = top_right_img.transpose(Image.FLIP_TOP_BOTTOM)
+bot_left_img  = top_left_img.transpose(Image.FLIP_TOP_BOTTOM)
+
+combined_img = Image.new("RGB", (width * 2, height * 2))
+combined_img.paste(top_left_img,  (0, 0))
+combined_img.paste(top_right_img, (width, 0))
+combined_img.paste(bot_left_img,  (0, height))
+combined_img.paste(bot_right_img, (width, height))
+
+# 4. Slice into vertical strips &amp; weave outside-in
+strips = [combined_img.crop((i * strip_width, 0, (i + 1) * strip_width, combined_img.height))
+          for i in range(num_strip)]
+
+first_img = Image.new("RGB", combined_img.size)
+for i in range(0, num_strip, 2):
+    first_img.paste(strips[i // 2], (i * strip_width, 0))
+    if i + 1 &lt; num_strip:
+        first_img.paste(strips[num_strip - (i // 2) - 1], ((i + 1) * strip_width, 0))
+
+# 5. Rotate 90° clockwise, repeat slice &amp; outside-in weave, then rotate 90° clockwise again
+first_img_clockwise = first_img.rotate(-90, expand=True)
+strips_2 = [first_img_clockwise.crop((i * strip_width, 0, (i + 1) * strip_width, first_img_clockwise.height))
+            for i in range(num_strip)]
+
+second_img = Image.new("RGB", first_img_clockwise.size)
+for i in range(0, num_strip, 2):
+    second_img.paste(strips_2[i // 2], (i * strip_width, 0))
+    if i + 1 &lt; num_strip:
+        second_img.paste(strips_2[num_strip - (i // 2) - 1], ((i + 1) * strip_width, 0))
+
+second_img_clockwise = second_img.rotate(-90, expand=True)</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Sheet Preview & Fallback Modal (Used when sandbox blocks window.print & popups) -->
+  <div id="printFallbackModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="bg-studioPanel border border-studioBorder rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-studioBorder flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-semibold text-sm text-studioInk">Print-Ready Sheet</h3>
+          <p class="text-[11px] text-studioMuted">Direct browser printing is restricted by this preview frame — print or save below.</p>
+        </div>
+        <button id="btnClosePrintModal" type="button" class="p-1 rounded-lg text-studioMuted hover:text-studioInk">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 flex-1 min-h-0 flex flex-col items-center justify-center bg-studioBg overflow-hidden">
+        <img id="printModalPreviewImg" alt="Print Sheet Preview" class="max-h-[55vh] max-w-full object-contain rounded border border-studioBorder bg-white shadow-sm" />
+        <p id="printModalCaption" class="mt-2 text-xs font-semibold text-studioInk text-center"></p>
+      </div>
+      <div class="px-4 py-3 border-t border-studioBorder bg-studioPanel flex items-center justify-end gap-2 shrink-0">
+        <button id="btnModalTryPrint" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studioBg border border-studioBorder text-studioInk hover:bg-studioSubtle transition">
+          Retry Print Dialog
+        </button>
+        <button id="btnModalSavePrintPng" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-studioPrint hover:bg-emerald-700 text-white transition shadow-sm">
+          Save Print-Ready PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Mini Photo Browser Modal -->
+  <div id="miniBrowserModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm">
+    <div class="bg-studioPanel border border-studioBorder rounded-2xl max-w-4xl w-full h-[86vh] max-h-[780px] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Browser Chrome Header -->
+      <div class="px-3.5 py-2.5 border-b border-studioBorder bg-studioBg flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-6 h-6 rounded-md bg-emerald-600/10 border border-emerald-600/25 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold text-studioInk truncate">In-App Mini Photo Browser</h3>
+            <p class="text-[10px] text-studioMuted truncate">Search photos or enter any webpage/image URL — click any photo to import directly</p>
+          </div>
+        </div>
+        <button id="btnCloseMiniBrowser" type="button" class="p-1.5 rounded-lg text-studioMuted hover:text-studioInk hover:bg-studioSubtle transition shrink-0" title="Close Mini Browser">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Address / Search Bar + Quick Category Tabs -->
+      <div class="px-3.5 py-2 border-b border-studioBorder bg-studioPanel space-y-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <div class="flex-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studioBg border border-studioBorder focus-within:border-studioAccent">
+            <svg class="w-3.5 h-3.5 text-studioMuted shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="miniBrowserQueryInput" type="text" placeholder="Search photos (e.g. portrait face, sculpture, cat, architecture) or paste any http(s) URL..." class="flex-1 min-w-0 bg-transparent text-xs text-studioInk focus:outline-none" />
+            <button id="btnMiniBrowserClear" type="button" class="text-[11px] text-studioMuted hover:text-studioInk px-1" title="Clear search">✕</button>
+          </div>
+          <button id="btnMiniBrowserGo" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-studioAccent hover:bg-blue-700 text-white transition shadow-sm shrink-0">
+            Search / Go
+          </button>
+        </div>
+
+        <!-- Quick Topic Bookmarks -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-studioMuted shrink-0">Topics:</span>
+          <button type="button" data-mb-topic="portrait face" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Portraits</button>
+          <button type="button" data-mb-topic="classical bust sculpture" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Sculptures</button>
+          <button type="button" data-mb-topic="mask art" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Masks &amp; Art</button>
+          <button type="button" data-mb-topic="animal face close up" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Animals</button>
+          <button type="button" data-mb-topic="flower macro" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Botanical</button>
+          <button type="button" data-mb-topic="geometric architecture" class="mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition">Architecture</button>
+        </div>
+      </div>
+
+      <!-- Browser Viewport (Visual Photo Grid + Optional Live Page Preview) -->
+      <div class="flex-1 min-h-0 overflow-y-auto p-3.5 bg-studioBg">
+        <div class="flex items-center justify-between mb-2.5">
+          <span id="miniBrowserStatus" class="text-[11px] font-medium text-studioMuted">Showing curated open-license portraits — click any photo to use it</span>
+          <button id="btnMiniBrowserLoadMore" type="button" class="hidden px-2.5 py-1 rounded-md text-[11px] font-medium bg-studioPanel hover:bg-studioSubtle border border-studioBorder text-studioInk transition">
+            Load More Results
+          </button>
+        </div>
+
+        <div id="miniBrowserGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          <!-- Populated dynamically with clickable photo cards -->
+        </div>
+      </div>
+
+      <!-- Browser Status Footer -->
+      <div class="px-3.5 py-2 border-t border-studioBorder bg-studioPanel flex items-center justify-between gap-2 text-[11px] text-studioMuted shrink-0">
+        <span class="truncate">Tip: Paste a direct image link or any webpage URL in the bar above to extract all photos on that page.</span>
+        <span id="miniBrowserImportingBadge" class="hidden font-semibold text-studioAccent shrink-0">Importing photo...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-intrusive Floating Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-3 right-3 z-50 max-w-xs transform translate-y-16 opacity-0 pointer-events-none transition-all duration-200">
+    <div class="px-3 py-2 rounded-lg shadow-lg border border-studioBorder bg-studioPanel text-xs font-medium text-studioInk flex items-center gap-2">
+      <span id="toastIcon" class="w-2 h-2 rounded-full bg-studioPrint shrink-0"></span>
+      <span id="toastMessage">Ready</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Tête au Carré — Strip-Interlace Studio
+     * Single-Screen Zero-Scroll Light Studio Web App with Tactile Stripe Slider,
+     * Adaptive-Contrast 3.5cm Bottom Watermark ("STMC @ 2026 X Tête au Carré"),
+     * 3 Print Output Formats (including 6-Up A4 6.1cm x 6.1cm R8mm), and Auto-JPG Save
+     */
+    (() => {
+      // =========================================================================
+      // 1. STATE
+      // =========================================================================
+      const state = {
+        sourceImage: null,
+        sourceWidth: 0,
+        sourceHeight: 0,
+        cropBox: { x: 0, y: 0, size: 750 },
+        numStrip: 75,
+        viewMode: 'final', // 'final' | 'pipeline'
+        sampleCanvases: [],
+        activeSampleIndex: 0,
+        dragMode: null,
+        dragStart: { x: 0, y: 0 },
+        cropStart: { x: 0, y: 0, size: 750 },
+        previewScale: 1,
+        webcamStream: null,
+        rafScheduled: false,
+        lastPrintDataUrl: '',
+        lastPrintTitle: '',
+        lastPrintFilename: '',
+        stages: {
+          stage1: null,
+          stage2: null,
+          stage3: null,
+          stage4: null,
+          stage5: null,
+          stage6: null,
+        }
+      };
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const els = {
+        dynamicPrintPageStyle: document.getElementById('dynamicPrintPageStyle'),
+
+        // Header buttons
+        btnModeFinal: document.getElementById('btnModeFinal'),
+        btnModePipeline: document.getElementById('btnModePipeline'),
+        btnViewCode: document.getElementById('btnViewCode'),
+        btnDownloadPng: document.getElementById('btnDownloadPng'),
+        printTargetSelect: document.getElementById('printTargetSelect'),
+        btnPrintOutput: document.getElementById('btnPrintOutput'),
+
+        // Left rail controls
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        sourceDimensionsBadge: document.getElementById('sourceDimensionsBadge'),
+        btnRailUpload: document.getElementById('btnRailUpload'),
+        btnRailWebcam: document.getElementById('btnRailWebcam'),
+        btnRailUrl: document.getElementById('btnRailUrl'),
+        urlPopover: document.getElementById('urlPopover'),
+        imageUrlInput: document.getElementById('imageUrlInput'),
+        btnOpenMiniBrowser: document.getElementById('btnOpenMiniBrowser'),
+        btnUrlLoad: document.getElementById('btnUrlLoad'),
+        urlStatusMsg: document.getElementById('urlStatusMsg'),
+        sampleGallery: document.getElementById('sampleGallery'),
+
+        // In-App Mini Photo Browser
+        miniBrowserModal: document.getElementById('miniBrowserModal'),
+        btnCloseMiniBrowser: document.getElementById('btnCloseMiniBrowser'),
+        miniBrowserQueryInput: document.getElementById('miniBrowserQueryInput'),
+        btnMiniBrowserClear: document.getElementById('btnMiniBrowserClear'),
+        btnMiniBrowserGo: document.getElementById('btnMiniBrowserGo'),
+        miniBrowserTopicBtns: Array.from(document.querySelectorAll('.mb-topic-pill')),
+        miniBrowserStatus: document.getElementById('miniBrowserStatus'),
+        btnMiniBrowserLoadMore: document.getElementById('btnMiniBrowserLoadMore'),
+        miniBrowserGrid: document.getElementById('miniBrowserGrid'),
+        miniBrowserImportingBadge: document.getElementById('miniBrowserImportingBadge'),
+
+        // Cropper controls
+        btnExpandCanvas: document.getElementById('btnExpandCanvas'),
+        btnExtendSquare: document.getElementById('btnExtendSquare'),
+        btnAutoFace: document.getElementById('btnAutoFace'),
+        btnResetCrop: document.getElementById('btnResetCrop'),
+        cropPreviewCanvas: document.getElementById('cropPreviewCanvas'),
+        cropCoordsLabel: document.getElementById('cropCoordsLabel'),
+
+        // Offline Extend to Square Modal
+        extendSquareModal: document.getElementById('extendSquareModal'),
+        extendDimensionsSubtitle: document.getElementById('extendDimensionsSubtitle'),
+        extendModeBtns: Array.from(document.querySelectorAll('.extend-mode-btn')),
+        extendPreviewCanvas: document.getElementById('extendPreviewCanvas'),
+        extendFeatherSlider: document.getElementById('extendFeatherSlider'),
+        extendFeatherLabel: document.getElementById('extendFeatherLabel'),
+        btnExtendClose: document.getElementById('btnExtendClose'),
+        btnExtendCancel2: document.getElementById('btnExtendCancel2'),
+        btnExtendApply: document.getElementById('btnExtendApply'),
+
+        // Stripe slider & presets
+        stripSlider: document.getElementById('stripSlider'),
+        btnStepDown: document.getElementById('btnStepDown'),
+        btnStepUp: document.getElementById('btnStepUp'),
+        stripCountBadge: document.getElementById('stripCountBadge'),
+        presetPills: Array.from(document.querySelectorAll('.preset-pill')),
+        inlineAlignedPx: document.getElementById('inlineAlignedPx'),
+        inlineStripWidth: document.getElementById('inlineStripWidth'),
+
+        // Telemetry
+        renderTimeLabel: document.getElementById('renderTimeLabel'),
+        telSq: document.getElementById('telSq'),
+        telAligned: document.getElementById('telAligned'),
+        telGrid: document.getElementById('telGrid'),
+        telStripW: document.getElementById('telStripW'),
+        telLabelContrast: document.getElementById('telLabelContrast'),
+
+        // Right output stage
+        finalViewContainer: document.getElementById('finalViewContainer'),
+        pipelineViewContainer: document.getElementById('pipelineViewContainer'),
+        finalOutputCanvas: document.getElementById('finalOutputCanvas'),
+        finalResCaption: document.getElementById('finalResCaption'),
+        finalStripCaption: document.getElementById('finalStripCaption'),
+        stageCanvases: [
+          document.getElementById('stage1Canvas'),
+          document.getElementById('stage2Canvas'),
+          document.getElementById('stage3Canvas'),
+          document.getElementById('stage4Canvas'),
+          document.getElementById('stage5Canvas'),
+          document.getElementById('stage6Canvas'),
+        ],
+        stageCards: Array.from(document.querySelectorAll('.stage-card')),
+
+        // Print containers & fallback modal
+        printSheetImage: document.getElementById('printSheetImage'),
+        printSheetCaption: document.getElementById('printSheetCaption'),
+        printSheetSubcaption: document.getElementById('printSheetSubcaption'),
+        sixUpImgSelected: document.getElementById('sixUpImgSelected'),
+        sixUpCapSelected: document.getElementById('sixUpCapSelected'),
+        sixUpImgOriginal: document.getElementById('sixUpImgOriginal'),
+        fourUpImg25: document.getElementById('fourUpImg25'),
+        fourUpImg50: document.getElementById('fourUpImg50'),
+        fourUpImg75: document.getElementById('fourUpImg75'),
+        fourUpImg100: document.getElementById('fourUpImg100'),
+        printFallbackModal: document.getElementById('printFallbackModal'),
+        btnClosePrintModal: document.getElementById('btnClosePrintModal'),
+        printModalPreviewImg: document.getElementById('printModalPreviewImg'),
+        printModalCaption: document.getElementById('printModalCaption'),
+        btnModalTryPrint: document.getElementById('btnModalTryPrint'),
+        btnModalSavePrintPng: document.getElementById('btnModalSavePrintPng'),
+
+        // Modals & Toast
+        webcamModal: document.getElementById('webcamModal'),
+        webcamVideo: document.getElementById('webcamVideo'),
+        webcamStatusText: document.getElementById('webcamStatusText'),
+        webcamDeviceRow: document.getElementById('webcamDeviceRow'),
+        webcamDeviceSelect: document.getElementById('webcamDeviceSelect'),
+        btnWebcamRetryDevice: document.getElementById('btnWebcamRetryDevice'),
+        btnWebcamRetryNow: document.getElementById('btnWebcamRetryNow'),
+        btnOpenInEdge: document.getElementById('btnOpenInEdge'),
+        webcamFallbackBox: document.getElementById('webcamFallbackBox'),
+        webcamErrorDetail: document.getElementById('webcamErrorDetail'),
+        nativeCameraInput: document.getElementById('nativeCameraInput'),
+        btnWebcamCancel: document.getElementById('btnWebcamCancel'),
+        btnWebcamClose2: document.getElementById('btnWebcamClose2'),
+        btnWebcamCapture: document.getElementById('btnWebcamCapture'),
+        codeModal: document.getElementById('codeModal'),
+        btnCloseCodeModal: document.getElementById('btnCloseCodeModal'),
+        btnCopyPython: document.getElementById('btnCopyPython'),
+        pythonCodeBlock: document.getElementById('pythonCodeBlock'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastIcon: document.getElementById('toastIcon'),
+        toastMessage: document.getElementById('toastMessage'),
+      };
+
+      // =========================================================================
+      // 3. UTILITY HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, type = 'success') {
+        els.toastMessage.textContent = msg;
+        els.toastIcon.className = `w-2 h-2 rounded-full shrink-0 ${
+          type === 'error' ? 'bg-red-500' : type === 'info' ? 'bg-studioAccent' : 'bg-studioPrint'
+        }`;
+        els.toastBanner.classList.remove('translate-y-16', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('translate-y-16', 'opacity-0');
+        }, 2800);
+      }
+
+      function createCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+
+      function renderCanvasToTarget(srcCanvas, targetCanvas) {
+        if (!srcCanvas || !targetCanvas) return;
+        targetCanvas.width = srcCanvas.width;
+        targetCanvas.height = srcCanvas.height;
+        const ctx = targetCanvas.getContext('2d');
+        ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+        ctx.drawImage(srcCanvas, 0, 0);
+      }
+
+      function flipCanvas(srcCanvas, flipH, flipV) {
+        const out = createCanvas(srcCanvas.width, srcCanvas.height);
+        const ctx = out.getContext('2d');
+        ctx.save();
+        ctx.translate(flipH ? srcCanvas.width : 0, flipV ? srcCanvas.height : 0);
+        ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        ctx.drawImage(srcCanvas, 0, 0);
+        ctx.restore();
+        return out;
+      }
+
+      function rotateCanvas90CW(srcCanvas) {
+        const out = createCanvas(srcCanvas.height, srcCanvas.width);
+        const ctx = out.getContext('2d');
+        ctx.save();
+        ctx.translate(out.width / 2, out.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+        ctx.restore();
+        return out;
+      }
+
+      // =========================================================================
+      // 4. BUILT-IN HIGH-CONTRAST ARTISTIC PORTRAIT GENERATOR (3 SAMPLES)
+      // =========================================================================
+      function generatePortraitSamples() {
+        const size = 750;
+        const samples = [];
+
+        // Sample 1: Bauhaus Geometric Portrait
+        {
+          const c = createCanvas(size, size);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#F4EFE6';
+          ctx.fillRect(0, 0, size, size);
+
+          // Bold background blocks
+          ctx.fillStyle = '#1D4ED8';
+          ctx.fillRect(0, 0, size * 0.52, size * 0.58);
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(size * 0.68, size * 0.34, size * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#DC2626';
+          ctx.beginPath();
+          ctx.moveTo(0, size);
+          ctx.lineTo(size * 0.62, size);
+          ctx.lineTo(size * 0.26, size * 0.55);
+          ctx.closePath();
+          ctx.fill();
+
+          // Face silhouette
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.ellipse(size * 0.50, size * 0.48, size * 0.22, size * 0.28, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Split warm face highlight
+          ctx.fillStyle = '#FBBF24';
+          ctx.beginPath();
+          ctx.arc(size * 0.50, size * 0.48, size * 0.21, -Math.PI * 0.5, Math.PI * 0.5);
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(size * 0.41, size * 0.44, 24, 0, Math.PI * 2);
+          ctx.arc(size * 0.59, size * 0.44, 24, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.arc(size * 0.42, size * 0.44, 11, 0, Math.PI * 2);
+          ctx.arc(size * 0.58, size * 0.44, 11, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Nose & mouth geometry
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.moveTo(size * 0.50, size * 0.45);
+          ctx.lineTo(size * 0.46, size * 0.56);
+          ctx.lineTo(size * 0.54, size * 0.56);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#10B981';
+          ctx.fillRect(size * 0.41, size * 0.61, size * 0.18, 18);
+
+          samples.push(c);
+        }
+
+        // Sample 2: Cyber-Noir Editorial Profile
+        {
+          const c = createCanvas(size, size);
+          const ctx = c.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, size, size);
+          grad.addColorStop(0, '#090D16');
+          grad.addColorStop(0.5, '#1E1B4B');
+          grad.addColorStop(1, '#312E81');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, size, size);
+
+          // Concentric neon rings
+          const ringColors = ['#06B6D4', '#EC4899', '#8B5CF6', '#22D3EE'];
+          ringColors.forEach((col, i) => {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(size * 0.5, size * 0.5, size * (0.42 - i * 0.065), 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // Stylized mask
+          ctx.fillStyle = '#F8FAFC';
+          ctx.beginPath();
+          ctx.moveTo(size * 0.32, size * 0.30);
+          ctx.lineTo(size * 0.68, size * 0.30);
+          ctx.lineTo(size * 0.63, size * 0.68);
+          ctx.lineTo(size * 0.50, size * 0.76);
+          ctx.lineTo(size * 0.37, size * 0.68);
+          ctx.closePath();
+          ctx.fill();
+
+          // Diagonal accent stripe
+          ctx.fillStyle = '#EC4899';
+          ctx.beginPath();
+          ctx.moveTo(size * 0.34, size * 0.30);
+          ctx.lineTo(size * 0.45, size * 0.30);
+          ctx.lineTo(size * 0.61, size * 0.70);
+          ctx.lineTo(size * 0.50, size * 0.76);
+          ctx.closePath();
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = '#090D16';
+          ctx.beginPath();
+          ctx.ellipse(size * 0.41, size * 0.46, 26, 14, -0.15, 0, Math.PI * 2);
+          ctx.ellipse(size * 0.59, size * 0.46, 26, 14, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#06B6D4';
+          ctx.beginPath();
+          ctx.arc(size * 0.41, size * 0.46, 8, 0, Math.PI * 2);
+          ctx.arc(size * 0.59, size * 0.46, 8, 0, Math.PI * 2);
+          ctx.fill();
+
+          samples.push(c);
+        }
+
+        // Sample 3: Sunlit Gallery Botanical Bust
+        {
+          const c = createCanvas(size, size);
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(0, 0, size, size);
+
+          // Warm sun disk
+          ctx.fillStyle = '#F97316';
+          ctx.beginPath();
+          ctx.arc(size * 0.5, size * 0.44, size * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Botanical leaves
+          ctx.fillStyle = '#047857';
+          for (let a = -2; a <= 2; a++) {
+            ctx.save();
+            ctx.translate(size * 0.5, size * 0.78);
+            ctx.rotate(a * 0.38);
+            ctx.beginPath();
+            ctx.ellipse(0, -size * 0.28, size * 0.085, size * 0.26, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Terracotta portrait bust
+          ctx.fillStyle = '#9A3412';
+          ctx.beginPath();
+          ctx.ellipse(size * 0.5, size * 0.92, size * 0.30, size * 0.22, 0, Math.PI, 0);
+          ctx.fill();
+
+          ctx.fillStyle = '#FDBA74';
+          ctx.beginPath();
+          ctx.ellipse(size * 0.5, size * 0.48, size * 0.19, size * 0.25, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Minimalist facial features
+          ctx.strokeStyle = '#7C2D12';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(size * 0.42, size * 0.45, 16, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(size * 0.58, size * 0.45, 16, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(size * 0.50, size * 0.46);
+          ctx.lineTo(size * 0.48, size * 0.55);
+          ctx.lineTo(size * 0.52, size * 0.55);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(size * 0.50, size * 0.61, 20, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+
+          samples.push(c);
+        }
+
+        return samples;
+      }
+
+      // =========================================================================
+      // 5. SAMPLE GALLERY, UPLOAD, WEBCAM & URL LOADER
+      // =========================================================================
+      function initSampleGallery() {
+        state.sampleCanvases = generatePortraitSamples();
+        els.sampleGallery.innerHTML = '';
+
+        const labels = ['Cubist', 'Neon', 'Botanical'];
+        state.sampleCanvases.forEach((sampleCanvas, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sample-thumb group relative rounded-lg overflow-hidden border border-studioBorder bg-studioBg aspect-square focus:outline-none transition';
+          btn.title = `Load ${labels[idx]} sample portrait`;
+
+          const thumb = createCanvas(96, 96);
+          thumb.className = 'w-full h-full object-cover block';
+          thumb.getContext('2d').drawImage(sampleCanvas, 0, 0, 96, 96);
+
+          const tag = document.createElement('span');
+          tag.className = 'absolute bottom-0.5 left-0.5 right-0.5 text-[9px] font-medium bg-black/60 text-white rounded px-1 py-0.2 truncate text-center';
+          tag.textContent = labels[idx];
+
+          btn.appendChild(thumb);
+          btn.appendChild(tag);
+          btn.addEventListener('click', () => {
+            state.activeSampleIndex = idx;
+            updateSampleThumbHighlights();
+            applyNewSourceImage(sampleCanvas, sampleCanvas.width, sampleCanvas.height);
+            showToast(`Loaded ${labels[idx]} portrait`);
+          });
+
+          els.sampleGallery.appendChild(btn);
+        });
+        updateSampleThumbHighlights();
+      }
+
+      function updateSampleThumbHighlights() {
+        const thumbs = Array.from(els.sampleGallery.querySelectorAll('.sample-thumb'));
+        thumbs.forEach((el, idx) => {
+          if (idx === state.activeSampleIndex) {
+            el.classList.add('ring-2', 'ring-studioAccent', 'border-studioAccent');
+          } else {
+            el.classList.remove('ring-2', 'ring-studioAccent', 'border-studioAccent');
+          }
+        });
+      }
+
+      function applyNewSourceImage(imgEl, width, height) {
+        let finalImg = imgEl;
+        let finalW = width;
+        let finalH = height;
+
+        // If the shorter side is 1000px or above, scale down proportionally so shorter side = 1000px
+        const shorterSide = Math.min(width, height);
+        if (shorterSide >= 1000) {
+          const scaleRatio = 1000 / shorterSide;
+          finalW = Math.round(width * scaleRatio);
+          finalH = Math.round(height * scaleRatio);
+          const scaledCanvas = createCanvas(finalW, finalH);
+          const sCtx = scaledCanvas.getContext('2d');
+          sCtx.imageSmoothingEnabled = true;
+          sCtx.imageSmoothingQuality = 'high';
+          sCtx.drawImage(imgEl, 0, 0, finalW, finalH);
+          finalImg = scaledCanvas;
+        }
+
+        state.sourceImage = finalImg;
+        state.sourceWidth = finalW;
+        state.sourceHeight = finalH;
+        els.sourceDimensionsBadge.textContent = `${finalW}×${finalH}`;
+        if (els.btnExtendSquare) {
+          const isRect = finalW !== finalH;
+          els.btnExtendSquare.classList.toggle('ring-1', isRect);
+          els.btnExtendSquare.classList.toggle('ring-indigo-400', isRect);
+        }
+        resetCropToCenter();
+        scheduleRender();
+      }
+
+      function handleFileUpload(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            state.activeSampleIndex = -1;
+            updateSampleThumbHighlights();
+            applyNewSourceImage(img, img.naturalWidth, img.naturalHeight);
+            showToast(`Loaded "${file.name}"`);
+          };
+          img.onerror = () => showToast('Could not decode image file', 'error');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      els.btnRailUpload.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Drag and drop onto left rail
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.add('ring-2', 'ring-studioAccent');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.remove('ring-2', 'ring-studioAccent');
+        });
+      });
+      els.dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) {
+          handleFileUpload(dt.files[0]);
+        }
+      });
+
+      // Webcam Capture (Chrome Media Foundation hardware-camera selector & timeout fix)
+      function releaseActiveCameraTracks() {
+        if (state.webcamStream) {
+          state.webcamStream.getTracks().forEach((t) => {
+            try { t.stop(); } catch {}
+          });
+          state.webcamStream = null;
+        }
+        if (els.webcamVideo) {
+          els.webcamVideo.pause();
+          els.webcamVideo.srcObject = null;
+        }
+      }
+
+      function stopWebcamStream() {
+        releaseActiveCameraTracks();
+        els.webcamModal.classList.add('hidden');
+        els.webcamModal.classList.remove('flex');
+      }
+
+      function getUserMediaWithTimeout(constraints, timeoutMs = 10000) {
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              reject(new Error('Timeout starting video source (' + Math.round(timeoutMs / 1000) + 's)'));
+            }
+          }, timeoutMs);
+
+          navigator.mediaDevices.getUserMedia(constraints).then((stream) => {
+            if (settled) {
+              stream.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            settled = true;
+            clearTimeout(timer);
+            resolve(stream);
+          }).catch((err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+          });
+        });
+      }
+
+      function isVirtualCameraLabel(label) {
+        return /obs|virtual|snap|droidcam|iriun|epoccam|manycam|youcam|ndi|xsplit|splitcam/i.test(label || '');
+      }
+
+      async function populateCameraDevices() {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') {
+          return [];
+        }
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+          els.webcamDeviceSelect.innerHTML = '';
+
+          if (videoInputs.length > 0) {
+            const sorted = [...videoInputs].sort((a, b) => {
+              const aVirt = isVirtualCameraLabel(a.label) ? 1 : 0;
+              const bVirt = isVirtualCameraLabel(b.label) ? 1 : 0;
+              return aVirt - bVirt;
+            });
+
+            sorted.forEach((dev, idx) => {
+              const opt = document.createElement('option');
+              opt.value = dev.deviceId;
+              opt.textContent = dev.label || `Camera ${idx + 1}`;
+              els.webcamDeviceSelect.appendChild(opt);
+            });
+
+            els.webcamDeviceRow.classList.remove('hidden');
+            return sorted;
+          }
+        } catch {
+          // Ignore enumerateDevices failures
+        }
+        els.webcamDeviceRow.classList.add('hidden');
+        return [];
+      }
+
+      async function startCameraInModal(preferredDeviceId = '') {
+        releaseActiveCameraTracks();
+        els.webcamFallbackBox.classList.add('hidden');
+        els.btnWebcamCapture.disabled = true;
+        els.webcamStatusText.textContent = 'Requesting Chrome camera access...';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          els.webcamStatusText.textContent = 'Camera API unavailable';
+          els.webcamErrorDetail.textContent = 'Camera API is unavailable on this page. Choose or take a photo below:';
+          els.webcamFallbackBox.classList.remove('hidden');
+          return;
+        }
+
+        // Do NOT call enumerateDevices() before getUserMedia() in Chrome — on Windows,
+        // enumerating devices before permission is granted can stall Chrome's Media Foundation service.
+        const attempts = [];
+        if (preferredDeviceId) {
+          attempts.push({
+            label: 'selected camera',
+            constraints: { video: { deviceId: { exact: preferredDeviceId } }, audio: false },
+          });
+        } else {
+          attempts.push(
+            { label: 'default webcam', constraints: { video: true, audio: false } },
+            { label: '640×480 compatibility mode', constraints: { video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 30 } }, audio: false } },
+            { label: '320×240 low-bandwidth mode', constraints: { video: { width: { ideal: 320 }, height: { ideal: 240 } }, audio: false } }
+          );
+        }
+
+        let stream = null;
+        let lastErr = null;
+        for (const attempt of attempts) {
+          try {
+            els.webcamStatusText.textContent = `Connecting to ${attempt.label}...`;
+            stream = await getUserMediaWithTimeout(attempt.constraints, 7000);
+            if (stream) break;
+          } catch (err) {
+            lastErr = err;
+            // If user explicitly denied permission, stop retrying immediately
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+              break;
+            }
+          }
+        }
+
+        // Populate device dropdown AFTER getUserMedia completes so Chrome can list all cameras safely
+        const devices = await populateCameraDevices();
+
+        // If default camera timed out and multiple cameras exist, automatically try non-virtual cameras by deviceId
+        if (!stream && !preferredDeviceId && devices.length > 1) {
+          const altDevices = devices.filter((d) => d.deviceId && !isVirtualCameraLabel(d.label));
+          for (const dev of altDevices) {
+            try {
+              els.webcamStatusText.textContent = `Trying ${dev.label || 'alternate camera'}...`;
+              stream = await getUserMediaWithTimeout({ video: { deviceId: { exact: dev.deviceId } }, audio: false }, 6000);
+              if (stream) break;
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+        }
+
+        if (!stream) {
+          const msg = (lastErr && lastErr.message) ? lastErr.message : 'Timeout starting video source';
+          els.webcamStatusText.textContent = 'Chrome could not start video source';
+          els.webcamErrorDetail.textContent =
+            `Chrome 158 reported "${msg}". In Windows, Chrome's Media Foundation capture engine can fail to start certain USB/integrated cameras that work in Edge (or when a virtual camera driver is installed). You can switch cameras above, open this page in Edge, or choose a photo:`;
+          els.webcamFallbackBox.classList.remove('hidden');
+          return;
+        }
+
+        const activeTrack = stream.getVideoTracks()[0];
+        if (activeTrack && activeTrack.getSettings && activeTrack.getSettings().deviceId) {
+          els.webcamDeviceSelect.value = activeTrack.getSettings().deviceId;
+        }
+
+        if (els.webcamModal.classList.contains('hidden')) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        state.webcamStream = stream;
+        els.webcamVideo.muted = true;
+        els.webcamVideo.playsInline = true;
+        els.webcamVideo.srcObject = stream;
+
+        await new Promise((resolve) => {
+          if (els.webcamVideo.readyState >= 1 && els.webcamVideo.videoWidth > 0) {
+            resolve();
+            return;
+          }
+          const onReady = () => {
+            els.webcamVideo.removeEventListener('loadedmetadata', onReady);
+            els.webcamVideo.removeEventListener('canplay', onReady);
+            resolve();
+          };
+          els.webcamVideo.addEventListener('loadedmetadata', onReady);
+          els.webcamVideo.addEventListener('canplay', onReady);
+          setTimeout(resolve, 2000);
+        });
+
+        try {
+          await els.webcamVideo.play();
+        } catch {
+          // Ignore autoplay warning if already playing
+        }
+
+        els.webcamStatusText.textContent = 'Camera live — center your face and click Capture Frame';
+        els.btnWebcamCapture.disabled = false;
+      }
+
+      els.btnRailWebcam.addEventListener('click', () => {
+        els.webcamModal.classList.remove('hidden');
+        els.webcamModal.classList.add('flex');
+        startCameraInModal();
+      });
+
+      els.btnWebcamRetryDevice.addEventListener('click', () => {
+        startCameraInModal(els.webcamDeviceSelect.value);
+      });
+
+      els.btnWebcamRetryNow.addEventListener('click', () => {
+        startCameraInModal(els.webcamDeviceSelect.value);
+      });
+
+      els.btnOpenInEdge.addEventListener('click', () => {
+        const currentUrl = window.location.href;
+        if (currentUrl.startsWith('http://') || currentUrl.startsWith('https://')) {
+          window.open(`microsoft-edge:${currentUrl}`, '_blank');
+          showToast('Launching current URL in Microsoft Edge...', 'info');
+        } else {
+          showToast('Open http://localhost in Microsoft Edge to use Edge webcam', 'info');
+        }
+      });
+
+      els.webcamDeviceSelect.addEventListener('change', () => {
+        startCameraInModal(els.webcamDeviceSelect.value);
+      });
+
+      els.nativeCameraInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          const file = e.target.files[0];
+          e.target.value = '';
+          stopWebcamStream();
+          handleFileUpload(file);
+        }
+      });
+
+      els.btnWebcamCancel.addEventListener('click', stopWebcamStream);
+      els.btnWebcamClose2.addEventListener('click', stopWebcamStream);
+      els.btnWebcamCapture.addEventListener('click', () => {
+        const vw = els.webcamVideo.videoWidth;
+        const vh = els.webcamVideo.videoHeight;
+        if (!vw || !vh) {
+          showToast('Waiting for video frame from camera...', 'info');
+          return;
+        }
+        const snap = createCanvas(vw, vh);
+        const ctx = snap.getContext('2d');
+        ctx.translate(vw, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(els.webcamVideo, 0, 0, vw, vh);
+        stopWebcamStream();
+        applyNewSourceImage(snap, vw, vh);
+        showToast('Captured webcam frame');
+      });
+
+      // URL Panel Toggle & Multi-Strategy CORS-Resilient Loader
+      function setUrlPanelOpen(isOpen) {
+        els.urlPopover.style.display = isOpen ? 'flex' : 'none';
+        els.btnRailUrl.classList.toggle('bg-emerald-50', isOpen);
+        els.btnRailUrl.classList.toggle('border-emerald-300', isOpen);
+        els.btnRailUrl.classList.toggle('text-emerald-800', isOpen);
+        els.btnRailUrl.setAttribute('aria-expanded', String(isOpen));
+        if (isOpen) {
+          requestAnimationFrame(() => els.imageUrlInput.focus());
+        }
+      }
+
+      function setUrlStatus(message, type = 'info') {
+        if (!message) {
+          els.urlStatusMsg.textContent = '';
+          els.urlStatusMsg.classList.add('hidden');
+          return;
+        }
+        els.urlStatusMsg.textContent = message;
+        els.urlStatusMsg.classList.remove('hidden', 'text-red-600', 'text-emerald-700', 'text-studioMuted');
+        if (type === 'error') {
+          els.urlStatusMsg.classList.add('text-red-600');
+        } else if (type === 'success') {
+          els.urlStatusMsg.classList.add('text-emerald-700');
+        } else {
+          els.urlStatusMsg.classList.add('text-studioMuted');
+        }
+      }
+
+      function normalizeImageUrl(rawInput) {
+        let trimmed = (rawInput || '').trim();
+        if (!trimmed) return null;
+        if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) {
+          trimmed = 'https://' + trimmed.replace(/^\/+/, '');
+        }
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+          return parsed.href;
+        } catch {
+          return null;
+        }
+      }
+
+      function loadSingleImageAttempt(srcUrl, timeoutMs = 9000) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.referrerPolicy = 'no-referrer';
+          let settled = false;
+
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              img.src = '';
+              reject(new Error('Timeout'));
+            }
+          }, timeoutMs);
+
+          img.onload = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (!img.naturalWidth || !img.naturalHeight) {
+              reject(new Error('Empty image'));
+              return;
+            }
+            try {
+              const probe = document.createElement('canvas');
+              probe.width = 1;
+              probe.height = 1;
+              const pCtx = probe.getContext('2d');
+              pCtx.drawImage(img, 0, 0, 1, 1);
+              pCtx.getImageData(0, 0, 1, 1);
+              resolve(img);
+            } catch {
+              reject(new Error('Tainted canvas'));
+            }
+          };
+
+          img.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(new Error('Load failed'));
+          };
+
+          img.src = srcUrl;
+        });
+      }
+
+      async function loadImageFromUrlResilient(rawUrl) {
+        const cleanUrl = normalizeImageUrl(rawUrl);
+        if (!cleanUrl) {
+          setUrlStatus('Please enter a valid http(s) image URL.', 'error');
+          els.imageUrlInput.focus();
+          return;
+        }
+
+        els.imageUrlInput.value = cleanUrl;
+        els.btnUrlLoad.disabled = true;
+        els.btnUrlLoad.textContent = 'Loading...';
+        setUrlStatus('Fetching image...', 'info');
+
+        const strippedProtocol = cleanUrl.replace(/^https?:\/\//i, '');
+        const candidates = [
+          { label: 'direct', url: cleanUrl },
+          { label: 'proxy 1', url: `https://images.weserv.nl/?url=${encodeURIComponent(strippedProtocol)}` },
+          { label: 'proxy 2', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(cleanUrl)}` }
+        ];
+
+        try {
+          for (let i = 0; i < candidates.length; i++) {
+            const candidate = candidates[i];
+            if (i > 0) {
+              setUrlStatus(`Retrying via CORS ${candidate.label}...`, 'info');
+            }
+            try {
+              const loadedImg = await loadSingleImageAttempt(candidate.url, 9000);
+              applyNewSourceImage(loadedImg, loadedImg.naturalWidth, loadedImg.naturalHeight);
+              setUrlStatus('Image loaded into studio.', 'success');
+              showToast('Loaded image from URL');
+              return;
+            } catch {
+              // Try next fallback
+            }
+          }
+          setUrlStatus('Could not load image (blocked host or invalid link).', 'error');
+        } finally {
+          els.btnUrlLoad.disabled = false;
+          els.btnUrlLoad.textContent = 'Go';
+        }
+      }
+
+      els.btnRailUrl.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openMiniPhotoBrowser();
+      });
+
+      if (els.btnOpenMiniBrowser) {
+        els.btnOpenMiniBrowser.addEventListener('click', (e) => {
+          e.preventDefault();
+          openMiniPhotoBrowser(els.imageUrlInput.value.trim());
+        });
+      }
+
+      els.btnUrlLoad.addEventListener('click', (e) => {
+        e.preventDefault();
+        loadImageFromUrlResilient(els.imageUrlInput.value);
+      });
+
+      els.imageUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadImageFromUrlResilient(els.imageUrlInput.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setUrlPanelOpen(false);
+        }
+      });
+
+      // =========================================================================
+      // 5B. IN-APP MINI PHOTO BROWSER (WIKIMEDIA SEARCH + WEBPAGE EXTRACTOR)
+      // =========================================================================
+      const miniBrowserState = {
+        query: 'portrait face',
+        offset: 0,
+        initialized: false,
+        busy: false,
+      };
+
+      function openMiniPhotoBrowser(initialQueryOrUrl = '') {
+        els.miniBrowserModal.classList.remove('hidden');
+        els.miniBrowserModal.classList.add('flex');
+
+        if (initialQueryOrUrl) {
+          els.miniBrowserQueryInput.value = initialQueryOrUrl;
+          runMiniBrowserSearchOrUrl(initialQueryOrUrl, false);
+        } else if (!miniBrowserState.initialized) {
+          miniBrowserState.initialized = true;
+          els.miniBrowserQueryInput.value = miniBrowserState.query;
+          runMiniBrowserSearchOrUrl(miniBrowserState.query, false);
+        }
+
+        requestAnimationFrame(() => els.miniBrowserQueryInput.focus());
+      }
+
+      function closeMiniPhotoBrowser() {
+        els.miniBrowserModal.classList.add('hidden');
+        els.miniBrowserModal.classList.remove('flex');
+      }
+
+      async function importPhotoFromMiniBrowser(fullUrl, fallbackThumbUrl, titleText) {
+        if (miniBrowserState.busy) return;
+        miniBrowserState.busy = true;
+        els.miniBrowserImportingBadge.classList.remove('hidden');
+        els.miniBrowserStatus.textContent = `Importing "${titleText}" into studio...`;
+
+        const candidates = [fullUrl, fallbackThumbUrl].filter(Boolean);
+        for (const candidateUrl of candidates) {
+          const stripped = candidateUrl.replace(/^https?:\/\//i, '');
+          const attempts = [
+            candidateUrl,
+            `https://images.weserv.nl/?url=${encodeURIComponent(stripped)}`,
+          ];
+          for (const attemptUrl of attempts) {
+            try {
+              const loadedImg = await loadSingleImageAttempt(attemptUrl, 10000);
+              state.activeSampleIndex = -1;
+              updateSampleThumbHighlights();
+              applyNewSourceImage(loadedImg, loadedImg.naturalWidth, loadedImg.naturalHeight);
+              els.imageUrlInput.value = candidateUrl;
+              miniBrowserState.busy = false;
+              els.miniBrowserImportingBadge.classList.add('hidden');
+              closeMiniPhotoBrowser();
+              showToast(`Imported "${titleText}"`);
+              return;
+            } catch {
+              // Try next fallback URL
+            }
+          }
+        }
+
+        miniBrowserState.busy = false;
+        els.miniBrowserImportingBadge.classList.add('hidden');
+        els.miniBrowserStatus.textContent = `Could not import "${titleText}" due to host restrictions — try another photo.`;
+        showToast('Host blocked direct image access — pick another photo', 'error');
+      }
+
+      function renderMiniBrowserCards(items, append = false) {
+        if (!append) {
+          els.miniBrowserGrid.innerHTML = '';
+        }
+
+        items.forEach((item) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'group relative rounded-xl overflow-hidden bg-studioPanel border border-studioBorder hover:border-studioAccent hover:shadow-md transition flex flex-col text-left focus:outline-none focus:ring-2 focus:ring-studioAccent';
+          card.title = `Click to import: ${item.title}`;
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'w-full aspect-square bg-neutral-100 overflow-hidden relative';
+
+          const img = document.createElement('img');
+          img.src = item.thumbUrl;
+          img.alt = item.title;
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          img.className = 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-200';
+          img.onerror = () => {
+            card.remove();
+          };
+
+          const badge = document.createElement('span');
+          badge.className = 'absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-mono opacity-0 group-hover:opacity-100 transition';
+          badge.textContent = 'Use Photo';
+
+          imgWrap.appendChild(img);
+          imgWrap.appendChild(badge);
+
+          const meta = document.createElement('div');
+          meta.className = 'px-2 py-1.5 w-full bg-studioPanel border-t border-studioBorder/60';
+          const titleEl = document.createElement('div');
+          titleEl.className = 'text-[10px] font-medium text-studioInk truncate';
+          titleEl.textContent = item.title;
+          meta.appendChild(titleEl);
+
+          card.appendChild(imgWrap);
+          card.appendChild(meta);
+
+          card.addEventListener('click', () => {
+            importPhotoFromMiniBrowser(item.fullUrl, item.thumbUrl, item.title);
+          });
+
+          els.miniBrowserGrid.appendChild(card);
+        });
+      }
+
+      async function extractImagesFromWebpageUrl(pageUrl) {
+        els.miniBrowserStatus.textContent = `Scanning webpage for images: ${pageUrl}...`;
+        els.btnMiniBrowserLoadMore.classList.add('hidden');
+
+        // If it already looks like a direct image file, import immediately
+        if (/\.(jpe?g|png|webp|gif|bmp)(\?.*)?$/i.test(pageUrl)) {
+          await importPhotoFromMiniBrowser(pageUrl, pageUrl, pageUrl.split('/').pop() || 'Web Image');
+          return;
+        }
+
+        try {
+          const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(pageUrl)}`;
+          const resp = await fetch(proxyUrl);
+          if (!resp.ok) throw new Error('Page fetch failed');
+          const htmlText = await resp.text();
+
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(htmlText, 'text/html');
+          const found = new Map();
+
+          // Check OpenGraph / Twitter meta images first
+          doc.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach((m) => {
+            const content = m.getAttribute('content');
+            if (content) {
+              try {
+                const abs = new URL(content, pageUrl).href;
+                found.set(abs, { title: doc.title || 'Featured Page Photo', thumbUrl: abs, fullUrl: abs });
+              } catch {}
+            }
+          });
+
+          // Scan all <img> elements on the page
+          doc.querySelectorAll('img').forEach((imgEl, i) => {
+            const rawSrc = imgEl.getAttribute('src') || imgEl.getAttribute('data-src');
+            if (!rawSrc || rawSrc.startsWith('data:')) return;
+            try {
+              const abs = new URL(rawSrc, pageUrl).href;
+              if (/icon|logo|sprite|pixel|tracking|avatar/i.test(abs)) return;
+              const altText = (imgEl.getAttribute('alt') || `Page Image ${i + 1}`).trim();
+              if (!found.has(abs)) {
+                found.set(abs, { title: altText || `Page Image ${i + 1}`, thumbUrl: abs, fullUrl: abs });
+              }
+            } catch {}
+          });
+
+          const extractedList = Array.from(found.values()).slice(0, 36);
+          if (extractedList.length === 0) {
+            // Fallback: try loading the URL directly as an image endpoint
+            await importPhotoFromMiniBrowser(pageUrl, pageUrl, 'Direct Image URL');
+            return;
+          }
+
+          els.miniBrowserStatus.textContent = `Found ${extractedList.length} photos on webpage — click any photo to import`;
+          renderMiniBrowserCards(extractedList, false);
+        } catch {
+          // If HTML parsing fails, attempt direct image load in case the URL serves raw image bytes without extension
+          await importPhotoFromMiniBrowser(pageUrl, pageUrl, 'Web Image');
+        }
+      }
+
+      async function searchWikimediaCommonsPhotos(queryText, append = false) {
+        const cleanQuery = (queryText || 'portrait face').trim();
+        if (!append) {
+          miniBrowserState.query = cleanQuery;
+          miniBrowserState.offset = 0;
+          els.miniBrowserGrid.innerHTML = '';
+        }
+
+        els.miniBrowserStatus.textContent = `Searching open-license photo library for "${cleanQuery}"...`;
+        els.btnMiniBrowserLoadMore.classList.add('hidden');
+
+        // Highlight matching topic pill
+        els.miniBrowserTopicBtns.forEach((btn) => {
+          const active = (btn.dataset.mbTopic || '').toLowerCase() === cleanQuery.toLowerCase();
+          btn.className = active
+            ? 'mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioAccent text-white border border-studioAccent font-semibold shrink-0 transition'
+            : 'mb-topic-pill px-2.5 py-0.5 rounded-full bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk font-medium shrink-0 transition';
+        });
+
+        try {
+          const apiUrl =
+            `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*` +
+            `&generator=search&gsrsearch=${encodeURIComponent(`filetype:bitmap ${cleanQuery}`)}` +
+            `&gsrnamespace=6&gsrlimit=20&gsroffset=${miniBrowserState.offset}` +
+            `&prop=imageinfo&iiprop=url|size&iiurlwidth=420`;
+
+          const response = await fetch(apiUrl);
+          if (!response.ok) throw new Error('Search request failed');
+          const data = await response.json();
+
+          const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+          const items = pages
+            .filter((p) => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl)
+            .map((p) => {
+              const info = p.imageinfo[0];
+              const cleanTitle = (p.title || 'Photo')
+                .replace(/^File:/i, '')
+                .replace(/\.[^.]+$/, '')
+                .replace(/_/g, ' ');
+              // Prefer ~1000px-friendly thumb or full URL for fast, high-res import
+              const preferredFull = info.url || info.thumburl;
+              return {
+                title: cleanTitle,
+                thumbUrl: info.thumburl,
+                fullUrl: preferredFull,
+              };
+            });
+
+          if (items.length === 0 && !append) {
+            els.miniBrowserStatus.textContent = `No photos found for "${cleanQuery}". Try another keyword or paste a URL.`;
+            return;
+          }
+
+          miniBrowserState.offset += 20;
+          renderMiniBrowserCards(items, append);
+          els.miniBrowserStatus.textContent = `Showing results for "${cleanQuery}" — click any photo to import into studio`;
+          if (data && data.continue && data.continue.gsroffset) {
+            els.btnMiniBrowserLoadMore.classList.remove('hidden');
+          }
+        } catch {
+          els.miniBrowserStatus.textContent = 'Search temporarily unavailable — paste any image or webpage URL above.';
+        }
+      }
+
+      function runMiniBrowserSearchOrUrl(rawInput, append = false) {
+        const val = (rawInput || '').trim();
+        if (!val) {
+          searchWikimediaCommonsPhotos('portrait face', false);
+          return;
+        }
+        if (/^https?:\/\//i.test(val) || /^www\./i.test(val)) {
+          const normalized = normalizeImageUrl(val);
+          if (normalized) {
+            extractImagesFromWebpageUrl(normalized);
+            return;
+          }
+        }
+        searchWikimediaCommonsPhotos(val, append);
+      }
+
+      els.btnCloseMiniBrowser.addEventListener('click', closeMiniPhotoBrowser);
+      els.miniBrowserModal.addEventListener('click', (e) => {
+        if (e.target === els.miniBrowserModal) closeMiniPhotoBrowser();
+      });
+
+      els.btnMiniBrowserGo.addEventListener('click', () => {
+        runMiniBrowserSearchOrUrl(els.miniBrowserQueryInput.value, false);
+      });
+
+      els.btnMiniBrowserClear.addEventListener('click', () => {
+        els.miniBrowserQueryInput.value = '';
+        els.miniBrowserQueryInput.focus();
+      });
+
+      els.miniBrowserQueryInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runMiniBrowserSearchOrUrl(els.miniBrowserQueryInput.value, false);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeMiniPhotoBrowser();
+        }
+      });
+
+      els.miniBrowserTopicBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const topic = btn.dataset.mbTopic || 'portrait face';
+          els.miniBrowserQueryInput.value = topic;
+          searchWikimediaCommonsPhotos(topic, false);
+        });
+      });
+
+      els.btnMiniBrowserLoadMore.addEventListener('click', () => {
+        searchWikimediaCommonsPhotos(miniBrowserState.query, true);
+      });
+
+      // =========================================================================
+      // 6. INTERACTIVE SQUARE FRAMING CROPPER & FACE DETECTOR
+      // =========================================================================
+      function clampCropBox() {
+        const maxSide = Math.min(state.sourceWidth, state.sourceHeight);
+        state.cropBox.size = Math.max(32, Math.min(maxSide, Math.round(state.cropBox.size)));
+        state.cropBox.x = Math.max(0, Math.min(state.sourceWidth - state.cropBox.size, Math.round(state.cropBox.x)));
+        state.cropBox.y = Math.max(0, Math.min(state.sourceHeight - state.cropBox.size, Math.round(state.cropBox.y)));
+      }
+
+      function resetCropToCenter() {
+        const size = Math.min(state.sourceWidth, state.sourceHeight);
+        state.cropBox = {
+          x: Math.floor((state.sourceWidth - size) / 2),
+          y: Math.floor((state.sourceHeight - size) / 2),
+          size,
+        };
+        drawCropPreview();
+      }
+
+      function drawCropPreview() {
+        if (!state.sourceImage) return;
+        const maxW = 288;
+        const maxH = 136;
+        const scale = Math.min(maxW / state.sourceWidth, maxH / state.sourceHeight);
+        state.previewScale = scale;
+
+        const cw = Math.max(1, Math.round(state.sourceWidth * scale));
+        const ch = Math.max(1, Math.round(state.sourceHeight * scale));
+        els.cropPreviewCanvas.width = cw;
+        els.cropPreviewCanvas.height = ch;
+
+        const ctx = els.cropPreviewCanvas.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.drawImage(state.sourceImage, 0, 0, cw, ch);
+
+        const bx = state.cropBox.x * scale;
+        const by = state.cropBox.y * scale;
+        const bs = state.cropBox.size * scale;
+
+        // Dim outer region
+        ctx.fillStyle = 'rgba(20, 20, 19, 0.45)';
+        ctx.fillRect(0, 0, cw, by);
+        ctx.fillRect(0, by + bs, cw, ch - (by + bs));
+        ctx.fillRect(0, by, bx, bs);
+        ctx.fillRect(bx + bs, by, cw - (bx + bs), bs);
+
+        // Active square border & rule-of-thirds guides
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bs, bs);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx + bs / 3, by);
+        ctx.lineTo(bx + bs / 3, by + bs);
+        ctx.moveTo(bx + (2 * bs) / 3, by);
+        ctx.lineTo(bx + (2 * bs) / 3, by + bs);
+        ctx.moveTo(bx, by + bs / 3);
+        ctx.lineTo(bx + bs, by + bs / 3);
+        ctx.moveTo(bx, by + (2 * bs) / 3);
+        ctx.lineTo(bx + bs, by + (2 * bs) / 3);
+        ctx.stroke();
+
+        // Bottom-right resize handle
+        ctx.fillStyle = '#2563EB';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(bx + bs - 9, by + bs - 9, 9, 9);
+        ctx.strokeRect(bx + bs - 9, by + bs - 9, 9, 9);
+
+        els.cropCoordsLabel.textContent = `${state.cropBox.x},${state.cropBox.y} • ${state.cropBox.size}×${state.cropBox.size}`;
+      }
+
+      function getPointerCanvasPos(e) {
+        const rect = els.cropPreviewCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (els.cropPreviewCanvas.width / rect.width),
+          y: (clientY - rect.top) * (els.cropPreviewCanvas.height / rect.height),
+        };
+      }
+
+      function onCropPointerDown(e) {
+        if (!state.sourceImage) return;
+        const pos = getPointerCanvasPos(e);
+        const bx = state.cropBox.x * state.previewScale;
+        const by = state.cropBox.y * state.previewScale;
+        const bs = state.cropBox.size * state.previewScale;
+
+        const nearHandle = Math.abs(pos.x - (bx + bs)) <= 14 && Math.abs(pos.y - (by + bs)) <= 14;
+        if (nearHandle) {
+          state.dragMode = 'resize';
+        } else if (pos.x >= bx && pos.x <= bx + bs && pos.y >= by && pos.y <= by + bs) {
+          state.dragMode = 'move';
+        } else {
+          // Click outside centers crop box around click
+          const half = state.cropBox.size / 2;
+          state.cropBox.x = pos.x / state.previewScale - half;
+          state.cropBox.y = pos.y / state.previewScale - half;
+          clampCropBox();
+          drawCropPreview();
+          scheduleRender();
+          state.dragMode = 'move';
+        }
+
+        state.dragStart = pos;
+        state.cropStart = { ...state.cropBox };
+      }
+
+      function onCropPointerMove(e) {
+        if (!state.dragMode) return;
+        e.preventDefault();
+        const pos = getPointerCanvasPos(e);
+        const dx = (pos.x - state.dragStart.x) / state.previewScale;
+        const dy = (pos.y - state.dragStart.y) / state.previewScale;
+
+        if (state.dragMode === 'move') {
+          state.cropBox.x = state.cropStart.x + dx;
+          state.cropBox.y = state.cropStart.y + dy;
+        } else if (state.dragMode === 'resize') {
+          const delta = Math.max(dx, dy);
+          state.cropBox.size = state.cropStart.size + delta;
+        }
+        clampCropBox();
+        drawCropPreview();
+        scheduleRender();
+      }
+
+      function onCropPointerUp() {
+        state.dragMode = null;
+      }
+
+      els.cropPreviewCanvas.addEventListener('mousedown', onCropPointerDown);
+      window.addEventListener('mousemove', onCropPointerMove);
+      window.addEventListener('mouseup', onCropPointerUp);
+      els.cropPreviewCanvas.addEventListener('touchstart', onCropPointerDown, { passive: false });
+      window.addEventListener('touchmove', onCropPointerMove, { passive: false });
+      window.addEventListener('touchend', onCropPointerUp);
+
+      els.btnResetCrop.addEventListener('click', () => {
+        resetCropToCenter();
+        scheduleRender();
+      });
+
+      /**
+       * Expands the current source image by 5% horizontally and 5% vertically (2.5% per side)
+       * by clamping/extruding the outermost row and column of pixels outward, and scales the
+       * active square crop box proportionally so the user can frame wider around the subject.
+       */
+      function expandSourceImageBy5Percent() {
+        if (!state.sourceImage) return;
+        const srcW = state.sourceWidth;
+        const srcH = state.sourceHeight;
+
+        const addW = Math.max(2, Math.round(srcW * 0.05));
+        const addH = Math.max(2, Math.round(srcH * 0.05));
+        const padLeft = Math.floor(addW / 2);
+        const padRight = addW - padLeft;
+        const padTop = Math.floor(addH / 2);
+        const padBottom = addH - padTop;
+
+        const newW = srcW + addW;
+        const newH = srcH + addH;
+
+        const expanded = createCanvas(newW, newH);
+        const ctx = expanded.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        // 1. Extrude the 4 corner pixels into the 4 corner margin blocks
+        ctx.drawImage(state.sourceImage, 0, 0, 1, 1, 0, 0, padLeft, padTop);
+        ctx.drawImage(state.sourceImage, srcW - 1, 0, 1, 1, padLeft + srcW, 0, padRight, padTop);
+        ctx.drawImage(state.sourceImage, 0, srcH - 1, 1, 1, 0, padTop + srcH, padLeft, padBottom);
+        ctx.drawImage(state.sourceImage, srcW - 1, srcH - 1, 1, 1, padLeft + srcW, padTop + srcH, padRight, padBottom);
+
+        // 2. Extrude top & bottom 1px border rows vertically
+        ctx.drawImage(state.sourceImage, 0, 0, srcW, 1, padLeft, 0, srcW, padTop);
+        ctx.drawImage(state.sourceImage, 0, srcH - 1, srcW, 1, padLeft, padTop + srcH, srcW, padBottom);
+
+        // 3. Extrude left & right 1px border columns horizontally
+        ctx.drawImage(state.sourceImage, 0, 0, 1, srcH, 0, padTop, padLeft, srcH);
+        ctx.drawImage(state.sourceImage, srcW - 1, 0, 1, srcH, padLeft + srcW, padTop, padRight, srcH);
+
+        // 4. Draw original crisp image centered inside the expanded canvas
+        ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, padLeft, padTop, srcW, srcH);
+
+        // Preserve relative crop box & expand its size by 5% to immediately show the wider framing
+        const prevCrop = { ...state.cropBox };
+        state.activeSampleIndex = -1;
+        updateSampleThumbHighlights();
+
+        state.sourceImage = expanded;
+        state.sourceWidth = newW;
+        state.sourceHeight = newH;
+        els.sourceDimensionsBadge.textContent = `${newW}×${newH}`;
+
+        const maxNewSide = Math.min(newW, newH);
+        const newCropSize = Math.min(maxNewSide, Math.round(prevCrop.size * 1.05));
+        const prevCenterX = prevCrop.x + prevCrop.size / 2 + padLeft;
+        const prevCenterY = prevCrop.y + prevCrop.size / 2 + padTop;
+
+        state.cropBox = {
+          x: prevCenterX - newCropSize / 2,
+          y: prevCenterY - newCropSize / 2,
+          size: newCropSize,
+        };
+        clampCropBox();
+        drawCropPreview();
+        scheduleRender();
+        showToast(`Expanded source +5% (${newW}×${newH})`);
+      }
+
+      els.btnExpandCanvas.addEventListener('click', expandSourceImageBy5Percent);
+
+      // =========================================================================
+      // 6B. OFFLINE EXTEND TO 1:1 SQUARE ENGINE (NO API KEY REQUIRED)
+      // =========================================================================
+      let currentExtendMode = 'edge'; // 'edge' | 'blur' | 'mirror' | 'solid'
+
+      /**
+       * Samples the average RGB color around the 4 outer border edges of the image.
+       */
+      function sampleAverageBorderColor(img, w, h) {
+        const probeSize = 64;
+        const probe = createCanvas(probeSize, probeSize);
+        const pCtx = probe.getContext('2d');
+        pCtx.drawImage(img, 0, 0, probeSize, probeSize);
+        const data = pCtx.getImageData(0, 0, probeSize, probeSize).data;
+
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let y = 0; y < probeSize; y++) {
+          for (let x = 0; x < probeSize; x++) {
+            if (x < 3 || x >= probeSize - 3 || y < 3 || y >= probeSize - 3) {
+              const idx = (y * probeSize + x) * 4;
+              r += data[idx];
+              g += data[idx + 1];
+              b += data[idx + 2];
+              count++;
+            }
+          }
+        }
+        if (!count) return 'rgb(245, 245, 243)';
+        return `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+      }
+
+      /**
+       * Generates a 1:1 square canvas from a rectangular source image using pure client-side
+       * border synthesis ('edge' stretch, 'blur' ambient fill, 'mirror' reflection, or 'solid' auto-color).
+       */
+      function buildExtendedSquareCanvas(mode = 'edge', featherPct = 60, maxPreviewDim = 0) {
+        const srcW = state.sourceWidth;
+        const srcH = state.sourceHeight;
+        const fullSq = Math.max(srcW, srcH);
+        const scale = maxPreviewDim > 0 ? Math.min(1, maxPreviewDim / fullSq) : 1;
+
+        const sq = Math.max(32, Math.round(fullSq * scale));
+        const drawW = Math.max(1, Math.round(srcW * scale));
+        const drawH = Math.max(1, Math.round(srcH * scale));
+        const offsetX = Math.floor((sq - drawW) / 2);
+        const offsetY = Math.floor((sq - drawH) / 2);
+
+        const out = createCanvas(sq, sq);
+        const ctx = out.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        const avgBorderColor = sampleAverageBorderColor(state.sourceImage, srcW, srcH);
+        ctx.fillStyle = avgBorderColor;
+        ctx.fillRect(0, 0, sq, sq);
+
+        if (mode === 'blur') {
+          // Ambient blurred cover-fill backdrop
+          const blurRadius = Math.max(12, Math.round(sq * 0.045));
+          ctx.save();
+          ctx.filter = `blur(${blurRadius}px) brightness(0.96)`;
+          const coverScale = Math.max(sq / srcW, sq / srcH) * 1.12;
+          const cw = srcW * coverScale;
+          const ch = srcH * coverScale;
+          ctx.drawImage(state.sourceImage, (sq - cw) / 2, (sq - ch) / 2, cw, ch);
+          ctx.restore();
+        } else if (mode === 'mirror') {
+          // Reflected padding on left/right or top/bottom margins
+          if (offsetX > 0) {
+            ctx.save();
+            ctx.translate(offsetX, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, 0, offsetY, drawW, drawH);
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(offsetX + drawW * 2, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, 0, offsetY, drawW, drawH);
+            ctx.restore();
+          }
+          if (offsetY > 0) {
+            ctx.save();
+            ctx.translate(0, offsetY);
+            ctx.scale(1, -1);
+            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, offsetX, 0, drawW, drawH);
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(0, offsetY + drawH * 2);
+            ctx.scale(1, -1);
+            ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, offsetX, 0, drawW, drawH);
+            ctx.restore();
+          }
+        } else if (mode === 'edge') {
+          // Stretch outer border strips smoothly like studio backdrop paper
+          const sampleStrip = Math.max(2, Math.round(Math.min(srcW, srcH) * 0.025));
+          const temp = createCanvas(sq, sq);
+          const tCtx = temp.getContext('2d');
+          tCtx.fillStyle = avgBorderColor;
+          tCtx.fillRect(0, 0, sq, sq);
+
+          if (offsetX > 0) {
+            const rightPad = sq - (offsetX + drawW);
+            tCtx.drawImage(state.sourceImage, 0, 0, sampleStrip, srcH, 0, offsetY, offsetX + 2, drawH);
+            tCtx.drawImage(state.sourceImage, srcW - sampleStrip, 0, sampleStrip, srcH, offsetX + drawW - 2, offsetY, rightPad + 2, drawH);
+          }
+          if (offsetY > 0) {
+            const botPad = sq - (offsetY + drawH);
+            tCtx.drawImage(state.sourceImage, 0, 0, srcW, sampleStrip, offsetX, 0, drawW, offsetY + 2);
+            tCtx.drawImage(state.sourceImage, 0, srcH - sampleStrip, srcW, sampleStrip, offsetX, offsetY + drawH - 2, drawW, botPad + 2);
+          }
+
+          const softBlur = Math.max(2, Math.round(sq * 0.015 * (0.4 + featherPct / 100)));
+          ctx.save();
+          ctx.filter = `blur(${softBlur}px)`;
+          ctx.drawImage(temp, 0, 0);
+          ctx.restore();
+        }
+
+        // Draw crisp original image centered on top
+        ctx.drawImage(state.sourceImage, 0, 0, srcW, srcH, offsetX, offsetY, drawW, drawH);
+
+        // Optional soft feather gradient across the seam boundary
+        const featherAlpha = (featherPct / 100) * 0.45;
+        if (featherAlpha > 0.02 && mode !== 'solid') {
+          const seamDepth = Math.max(6, Math.round(sq * 0.035 * (featherPct / 100)));
+          ctx.save();
+          if (offsetX > 0) {
+            const leftGrad = ctx.createLinearGradient(offsetX - seamDepth, 0, offsetX + seamDepth, 0);
+            leftGrad.addColorStop(0, avgBorderColor.replace('rgb(', 'rgba(').replace(')', `, ${featherAlpha})`));
+            leftGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = leftGrad;
+            ctx.fillRect(Math.max(0, offsetX - seamDepth), offsetY, seamDepth * 2, drawH);
+
+            const rightEdge = offsetX + drawW;
+            const rightGrad = ctx.createLinearGradient(rightEdge + seamDepth, 0, rightEdge - seamDepth, 0);
+            rightGrad.addColorStop(0, avgBorderColor.replace('rgb(', 'rgba(').replace(')', `, ${featherAlpha})`));
+            rightGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = rightGrad;
+            ctx.fillRect(rightEdge - seamDepth, offsetY, seamDepth * 2, drawH);
+          }
+          if (offsetY > 0) {
+            const topGrad = ctx.createLinearGradient(0, offsetY - seamDepth, 0, offsetY + seamDepth);
+            topGrad.addColorStop(0, avgBorderColor.replace('rgb(', 'rgba(').replace(')', `, ${featherAlpha})`));
+            topGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = topGrad;
+            ctx.fillRect(offsetX, Math.max(0, offsetY - seamDepth), drawW, seamDepth * 2);
+
+            const botEdge = offsetY + drawH;
+            const botGrad = ctx.createLinearGradient(0, botEdge + seamDepth, 0, botEdge - seamDepth);
+            botGrad.addColorStop(0, avgBorderColor.replace('rgb(', 'rgba(').replace(')', `, ${featherAlpha})`));
+            botGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = botGrad;
+            ctx.fillRect(offsetX, botEdge - seamDepth, drawW, seamDepth * 2);
+          }
+          ctx.restore();
+        }
+
+        return out;
+      }
+
+      function updateExtendPreview() {
+        if (!state.sourceImage) return;
+        const featherVal = Number(els.extendFeatherSlider.value) || 0;
+        els.extendFeatherLabel.textContent = `${featherVal}%`;
+        els.extendFeatherSlider.style.setProperty('--slider-pct', `${featherVal}%`);
+
+        els.extendModeBtns.forEach((btn) => {
+          const active = btn.dataset.extendMode === currentExtendMode;
+          btn.className = active
+            ? 'extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold bg-studioPanel text-studioInk shadow-sm border border-studioBorder/80 transition'
+            : 'extend-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-medium text-studioMuted hover:text-studioInk transition';
+        });
+
+        const previewCanvas = buildExtendedSquareCanvas(currentExtendMode, featherVal, 340);
+        renderCanvasToTarget(previewCanvas, els.extendPreviewCanvas);
+      }
+
+      function closeExtendModal() {
+        els.extendSquareModal.classList.add('hidden');
+        els.extendSquareModal.classList.remove('flex');
+      }
+
+      els.btnExtendSquare.addEventListener('click', () => {
+        if (!state.sourceImage) return;
+        if (state.sourceWidth === state.sourceHeight) {
+          showToast('Image is already a 1:1 square', 'info');
+          return;
+        }
+        const targetSide = Math.max(state.sourceWidth, state.sourceHeight);
+        els.extendDimensionsSubtitle.textContent = `${state.sourceWidth}×${state.sourceHeight} → ${targetSide}×${targetSide} (no cropping)`;
+        els.extendSquareModal.classList.remove('hidden');
+        els.extendSquareModal.classList.add('flex');
+        updateExtendPreview();
+      });
+
+      els.extendModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentExtendMode = btn.dataset.extendMode || 'edge';
+          updateExtendPreview();
+        });
+      });
+
+      els.extendFeatherSlider.addEventListener('input', updateExtendPreview);
+      els.btnExtendClose.addEventListener('click', closeExtendModal);
+      els.btnExtendCancel2.addEventListener('click', closeExtendModal);
+
+      els.btnExtendApply.addEventListener('click', () => {
+        if (!state.sourceImage) return;
+        const featherVal = Number(els.extendFeatherSlider.value) || 0;
+        const fullSquareCanvas = buildExtendedSquareCanvas(currentExtendMode, featherVal, 0);
+        state.activeSampleIndex = -1;
+        updateSampleThumbHighlights();
+        closeExtendModal();
+        applyNewSourceImage(fullSquareCanvas, fullSquareCanvas.width, fullSquareCanvas.height);
+        showToast(`Extended image to ${fullSquareCanvas.width}×${fullSquareCanvas.height} square`);
+      });
+
+      els.btnAutoFace.addEventListener('click', async () => {
+        if (!state.sourceImage) return;
+        if ('FaceDetector' in window) {
+          try {
+            const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+            const faces = await detector.detect(state.sourceImage);
+            if (faces && faces.length > 0) {
+              const box = faces[0].boundingBox;
+              const cx = box.x + box.width / 2;
+              const cy = box.y + box.height / 2;
+              const paddedSize = Math.min(Math.min(state.sourceWidth, state.sourceHeight), Math.max(box.width, box.height) * 1.9);
+              state.cropBox = {
+                x: cx - paddedSize / 2,
+                y: cy - paddedSize / 2,
+                size: paddedSize,
+              };
+              clampCropBox();
+              drawCropPreview();
+              scheduleRender();
+              showToast('Face centered automatically');
+              return;
+            }
+          } catch {
+            // Fallback to upper-center portrait framing
+          }
+        }
+        // Heuristic portrait framing (upper-third center)
+        const size = Math.min(state.sourceWidth, state.sourceHeight) * 0.86;
+        state.cropBox = {
+          x: (state.sourceWidth - size) / 2,
+          y: (state.sourceHeight - size) * 0.35,
+          size,
+        };
+        clampCropBox();
+        drawCropPreview();
+        scheduleRender();
+        showToast('Applied portrait framing');
+      });
+
+      // =========================================================================
+      // 7. STRIPE COUNT SLIDER & VIEW MODE SWITCHING
+      // =========================================================================
+      function setStripeCount(val) {
+        const clamped = Math.max(5, Math.min(150, Math.round(Number(val) || 75)));
+        state.numStrip = clamped;
+        els.stripSlider.value = String(clamped);
+
+        const pct = ((clamped - 5) / (150 - 5)) * 100;
+        els.stripSlider.style.setProperty('--slider-pct', `${pct.toFixed(2)}%`);
+        els.stripCountBadge.textContent = `${clamped} strips`;
+        els.finalStripCaption.textContent = `${clamped} strips`;
+
+        els.presetPills.forEach((pill) => {
+          const isMatch = Number(pill.dataset.preset) === clamped;
+          pill.className = isMatch
+            ? 'preset-pill py-1 rounded text-[10px] font-mono font-semibold bg-studioAccent text-white border border-studioAccent transition'
+            : 'preset-pill py-1 rounded text-[10px] font-mono font-medium bg-studioBg hover:bg-studioSubtle border border-studioBorder text-studioInk transition';
+        });
+
+        scheduleRender();
+      }
+
+      els.stripSlider.addEventListener('input', (e) => setStripeCount(e.target.value));
+      els.btnStepDown.addEventListener('click', () => setStripeCount(state.numStrip - 1));
+      els.btnStepUp.addEventListener('click', () => setStripeCount(state.numStrip + 1));
+      els.presetPills.forEach((pill) => {
+        pill.addEventListener('click', () => setStripeCount(Number(pill.dataset.preset)));
+      });
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        const isFinal = mode === 'final';
+
+        els.btnModeFinal.className = isFinal
+          ? 'py-1 px-2.5 rounded-md text-xs font-semibold bg-studioPanel text-studioInk shadow-sm border border-studioBorder/80 transition'
+          : 'py-1 px-2.5 rounded-md text-xs font-medium text-studioMuted hover:text-studioInk transition';
+        els.btnModePipeline.className = !isFinal
+          ? 'py-1 px-2.5 rounded-md text-xs font-semibold bg-studioPanel text-studioInk shadow-sm border border-studioBorder/80 transition'
+          : 'py-1 px-2.5 rounded-md text-xs font-medium text-studioMuted hover:text-studioInk transition';
+
+        els.finalViewContainer.classList.toggle('hidden', !isFinal);
+        els.pipelineViewContainer.classList.toggle('hidden', isFinal);
+        scheduleRender();
+      }
+
+      els.btnModeFinal.addEventListener('click', () => setViewMode('final'));
+      els.btnModePipeline.addEventListener('click', () => setViewMode('pipeline'));
+      els.stageCards.forEach((card) => {
+        card.addEventListener('click', () => setViewMode('final'));
+      });
+
+      // =========================================================================
+      // 8. ADAPTIVE 3.5CM BOTTOM WATERMARK ("STMC @ 2026 X Tête au Carré")
+      // =========================================================================
+      function applyAdaptiveBottomLabel(canvas) {
+        if (!canvas) return { isDarkBg: true, avgLum: 0 };
+        const ctx = canvas.getContext('2d');
+        const labelText = 'STMC @ 2026 X Tête au Carré';
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Target width is 3.5 cm out of the 5.3 cm inner artwork width (~66.04% of canvas width)
+        const targetTextWidth = W * (3.5 / 5.3);
+        const refSize = 100;
+        ctx.save();
+        ctx.font = `700 ${refSize}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
+        const measuredRefWidth = Math.max(1, ctx.measureText(labelText).width);
+        const fontSize = Math.max(10, Math.round(refSize * (targetTextWidth / measuredRefWidth)));
+
+        ctx.font = `700 ${fontSize}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+
+        const actualTextWidth = ctx.measureText(labelText).width;
+        // Base bottom margin plus an upward shift of 2mm relative to the 53mm (5.3cm) inner artwork height
+        const baseBottomMargin = Math.max(8, Math.round(H * 0.022));
+        const upwardShift2mm = Math.round(H * (2.0 / 53.0));
+        const bottomMargin = baseBottomMargin + upwardShift2mm;
+        const textX = W / 2;
+        const textY = H - bottomMargin;
+
+        // Sample perceptual luminance of the exact bottom-center region behind the text
+        const sampleW = Math.min(W, Math.max(10, Math.round(actualTextWidth + fontSize * 0.6)));
+        const sampleH = Math.min(H, Math.max(10, Math.round(fontSize * 1.45)));
+        const sampleX = Math.max(0, Math.min(W - sampleW, Math.round(textX - sampleW / 2)));
+        const sampleY = Math.max(0, Math.min(H - sampleH, Math.round(textY - sampleH * 0.78)));
+
+        let avgLum = 0;
+        try {
+          const imgData = ctx.getImageData(sampleX, sampleY, sampleW, sampleH).data;
+          let lumSum = 0;
+          let count = 0;
+          for (let i = 0; i < imgData.length; i += 16) {
+            const r = imgData[i];
+            const g = imgData[i + 1];
+            const b = imgData[i + 2];
+            lumSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            count++;
+          }
+          avgLum = count > 0 ? lumSum / count : 0;
+        } catch {
+          avgLum = 0;
+        }
+
+        const isDarkBg = avgLum < 128;
+        const textColor = isDarkBg ? '#FFFFFF' : '#111111';
+        const glowColor = isDarkBg ? 'rgba(0, 0, 0, 0.96)' : 'rgba(255, 255, 255, 0.98)';
+        const outlineColor = isDarkBg ? 'rgba(0, 0, 0, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+
+        // Multi-pass outer glow for crisp, unmistakable contrast on any artwork
+        const glowRadii = [
+          Math.max(4, Math.round(fontSize * 0.34)),
+          Math.max(3, Math.round(fontSize * 0.20)),
+          Math.max(2, Math.round(fontSize * 0.10)),
+        ];
+
+        glowRadii.forEach((blurRadius) => {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = blurRadius;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = glowColor;
+          ctx.fillText(labelText, textX, textY);
+        });
+
+        // Subtle halo stroke around glyph edges
+        ctx.shadowBlur = 0;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(1.5, fontSize * 0.085);
+        ctx.strokeStyle = outlineColor;
+        ctx.strokeText(labelText, textX, textY);
+
+        // Crisp foreground fill
+        ctx.fillStyle = textColor;
+        ctx.fillText(labelText, textX, textY);
+        ctx.restore();
+
+        return { isDarkBg, avgLum };
+      }
+
+      // =========================================================================
+      // 9. CORE TÊTE AU CARRÉ STRIP-INTERLACE ALGORITHM
+      // =========================================================================
+      function performOutsideInWeave(source2x2, numStrip, stripWidth) {
+        const totalW = source2x2.width;
+        const totalH = source2x2.height;
+        const out = createCanvas(totalW, totalH);
+        const ctx = out.getContext('2d');
+
+        for (let i = 0; i < numStrip; i += 2) {
+          const leftStripIdx = Math.floor(i / 2);
+          ctx.drawImage(
+            source2x2,
+            leftStripIdx * stripWidth, 0, stripWidth, totalH,
+            i * stripWidth, 0, stripWidth, totalH
+          );
+
+          if (i + 1 < numStrip) {
+            const rightStripIdx = numStrip - Math.floor(i / 2) - 1;
+            ctx.drawImage(
+              source2x2,
+              rightStripIdx * stripWidth, 0, stripWidth, totalH,
+              (i + 1) * stripWidth, 0, stripWidth, totalH
+            );
+          }
+        }
+        return out;
+      }
+
+      function computeTeteAuCarreForStripCount(numStrip) {
+        if (!state.sourceImage) return null;
+        const { x, y, size } = state.cropBox;
+
+        // 1. Align square dimension so alignedSize % numStrip == 0 (matching Python while loop)
+        let alignedSize = Math.max(numStrip, Math.round(size));
+        while (alignedSize % numStrip !== 0) {
+          alignedSize += 1;
+        }
+        const stripWidth = Math.floor((alignedSize * 2) / numStrip);
+
+        // Stage 1: Square cropped & aligned image (top-right quadrant base)
+        const stage1 = createCanvas(alignedSize, alignedSize);
+        const s1Ctx = stage1.getContext('2d');
+        s1Ctx.imageSmoothingEnabled = true;
+        s1Ctx.imageSmoothingQuality = 'high';
+        s1Ctx.drawImage(state.sourceImage, x, y, size, size, 0, 0, alignedSize, alignedSize);
+
+        // Stage 2: 4-Quadrant Mirror (2W x 2H)
+        const topRight = stage1;
+        const topLeft = flipCanvas(topRight, true, false);
+        const botRight = flipCanvas(topRight, false, true);
+        const botLeft = flipCanvas(topLeft, false, true);
+
+        const stage2 = createCanvas(alignedSize * 2, alignedSize * 2);
+        const s2Ctx = stage2.getContext('2d');
+        s2Ctx.drawImage(topLeft, 0, 0);
+        s2Ctx.drawImage(topRight, alignedSize, 0);
+        s2Ctx.drawImage(botLeft, 0, alignedSize);
+        s2Ctx.drawImage(botRight, alignedSize, alignedSize);
+
+        // Stage 3: 1st Vertical Strip Interlace (outside-in)
+        const stage3 = performOutsideInWeave(stage2, numStrip, stripWidth);
+
+        // Stage 4: 90° Clockwise Rotation
+        const stage4 = rotateCanvas90CW(stage3);
+
+        // Stage 5: 2nd Orthogonal Strip Interlace (outside-in)
+        const stage5 = performOutsideInWeave(stage4, numStrip, stripWidth);
+
+        // Stage 6: Final 90° Clockwise Rotation + Adaptive 3.5cm Bottom Watermark
+        const stage6 = rotateCanvas90CW(stage5);
+        const labelInfo = applyAdaptiveBottomLabel(stage6);
+
+        return {
+          alignedSize,
+          stripWidth,
+          stage1,
+          stage2,
+          stage3,
+          stage4,
+          stage5,
+          stage6,
+          labelInfo,
+        };
+      }
+
+      function renderPipeline() {
+        state.rafScheduled = false;
+        if (!state.sourceImage) return;
+
+        const t0 = performance.now();
+        const result = computeTeteAuCarreForStripCount(state.numStrip);
+        if (!result) return;
+
+        state.stages = {
+          stage1: result.stage1,
+          stage2: result.stage2,
+          stage3: result.stage3,
+          stage4: result.stage4,
+          stage5: result.stage5,
+          stage6: result.stage6,
+        };
+
+        // Update active output canvas
+        renderCanvasToTarget(result.stage6, els.finalOutputCanvas);
+
+        if (state.viewMode === 'pipeline') {
+          renderCanvasToTarget(result.stage1, els.stageCanvases[0]);
+          renderCanvasToTarget(result.stage2, els.stageCanvases[1]);
+          renderCanvasToTarget(result.stage3, els.stageCanvases[2]);
+          renderCanvasToTarget(result.stage4, els.stageCanvases[3]);
+          renderCanvasToTarget(result.stage5, els.stageCanvases[4]);
+          renderCanvasToTarget(result.stage6, els.stageCanvases[5]);
+        }
+
+        const elapsed = Math.max(1, Math.round(performance.now() - t0));
+        const gridDim = result.alignedSize * 2;
+
+        els.inlineAlignedPx.textContent = `${result.alignedSize}×${result.alignedSize}`;
+        els.inlineStripWidth.textContent = `${result.stripWidth}px`;
+        els.renderTimeLabel.textContent = `${elapsed}ms`;
+        els.telSq.textContent = `${state.cropBox.size}×${state.cropBox.size}`;
+        els.telAligned.textContent = `${result.alignedSize}×${result.alignedSize}`;
+        els.telGrid.textContent = `${gridDim}×${gridDim}`;
+        els.telStripW.textContent = `${result.stripWidth}px`;
+        els.finalResCaption.textContent = `${gridDim} × ${gridDim} px`;
+        els.telLabelContrast.textContent = result.labelInfo.isDarkBg
+          ? `White + Black Glow (L:${Math.round(result.labelInfo.avgLum)})`
+          : `Black + White Glow (L:${Math.round(result.labelInfo.avgLum)})`;
+      }
+
+      function scheduleRender() {
+        if (state.rafScheduled) return;
+        state.rafScheduled = true;
+        requestAnimationFrame(renderPipeline);
+      }
+
+      // =========================================================================
+      // 10. DOWNLOAD PNG & 3-FORMAT SANDBOX-RESILIENT PRINT PIPELINE (+ AUTO JPG SAVE)
+      // =========================================================================
+      function triggerDataUrlDownload(dataUrl, filename) {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      /**
+       * Returns the current local timestamp formatted as YYYYMMDDHHMMSS.
+       */
+      function getFormattedTimestamp() {
+        const now = new Date();
+        const pad2 = (n) => String(n).padStart(2, '0');
+        return (
+          String(now.getFullYear()) +
+          pad2(now.getMonth() + 1) +
+          pad2(now.getDate()) +
+          pad2(now.getHours()) +
+          pad2(now.getMinutes()) +
+          pad2(now.getSeconds())
+        );
+      }
+
+      /**
+       * Converts any canvas onto a crisp white background and downloads it as a lossless PNG.
+       * Uses synchronous toDataURL + Blob fallback so user-gesture download permissions are preserved.
+       */
+      function saveCanvasAsPng(sourceCanvas, pngFilename) {
+        if (!sourceCanvas) return;
+        const pngCanvas = createCanvas(sourceCanvas.width, sourceCanvas.height);
+        const pCtx = pngCanvas.getContext('2d');
+        pCtx.fillStyle = '#FFFFFF';
+        pCtx.fillRect(0, 0, pngCanvas.width, pngCanvas.height);
+        pCtx.drawImage(sourceCanvas, 0, 0);
+
+        try {
+          const pngDataUrl = pngCanvas.toDataURL('image/png');
+          if (pngDataUrl && pngDataUrl.startsWith('data:image/png')) {
+            triggerDataUrlDownload(pngDataUrl, pngFilename);
+            return;
+          }
+        } catch {
+          // Fallback to toBlob below
+        }
+
+        if (typeof pngCanvas.toBlob === 'function') {
+          pngCanvas.toBlob((blob) => {
+            if (!blob) return;
+            const blobUrl = URL.createObjectURL(blob);
+            triggerDataUrlDownload(blobUrl, pngFilename);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+          }, 'image/png');
+        }
+      }
+
+      els.btnDownloadPng.addEventListener('click', () => {
+        if (!state.stages.stage6) return;
+        const timestamp = getFormattedTimestamp();
+        const target = els.printTargetSelect ? els.printTargetSelect.value : 'final';
+
+        if (target === 'original') {
+          const origCanvas = buildOriginalSquareArtworkCanvas();
+          const pngName = `Original_image_${timestamp}.png`;
+          triggerDataUrlDownload(origCanvas.toDataURL('image/png'), pngName);
+          showToast(`Saved ${pngName}`);
+          return;
+        }
+
+        if (target === 'pipeline' || (target === 'final' && state.viewMode === 'pipeline')) {
+          const sheet = buildCompositePipelineSheet();
+          if (sheet) {
+            const pngName = `6_step_${timestamp}.png`;
+            triggerDataUrlDownload(sheet.toDataURL('image/png'), pngName);
+            showToast(`Saved ${pngName}`);
+            return;
+          }
+        }
+
+        if (target === 'fourup') {
+          const sixResults = buildSixUpDataset();
+          if (sixResults) {
+            const a4Canvas = buildSixUpA4PreviewCanvas(sixResults, 150);
+            const pngName = `6_up_${timestamp}.png`;
+            triggerDataUrlDownload(a4Canvas.toDataURL('image/png'), pngName);
+            showToast(`Saved ${pngName}`);
+            return;
+          }
+        }
+
+        const pngName = `Final_artwork_${timestamp}.png`;
+        const dataUrl = state.stages.stage6.toDataURL('image/png');
+        triggerDataUrlDownload(dataUrl, pngName);
+        showToast(`Saved ${pngName}`);
+      });
+
+      function buildCompositePipelineSheet() {
+        const { stage1, stage2, stage3, stage4, stage5, stage6 } = state.stages;
+        if (!stage6) return null;
+
+        const cellSize = 480;
+        const pad = 28;
+        const headerH = 44;
+        const cols = 3;
+        const rows = 2;
+
+        const sheetW = cols * cellSize + (cols + 1) * pad;
+        const sheetH = rows * (cellSize + headerH) + (rows + 1) * pad + 56;
+
+        const sheet = createCanvas(sheetW, sheetH);
+        const ctx = sheet.getContext('2d');
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, sheetW, sheetH);
+
+        // Header banner
+        ctx.fillStyle = '#141413';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.fillText(`Tête au Carré — 6-Step Strip-Interlace Pipeline (${state.numStrip} strips)`, pad, 38);
+
+        const items = [
+          { title: '1. Square Crop (1:1)', canvas: stage1 },
+          { title: '2. 4-Quadrant Mirror', canvas: stage2 },
+          { title: '3. 1st Strip Interlace', canvas: stage3 },
+          { title: '4. 90° CW Rotation', canvas: stage4 },
+          { title: '5. 2nd Strip Interlace', canvas: stage5 },
+          { title: '6. Final 90° CW Result', canvas: stage6 },
+        ];
+
+        items.forEach((item, idx) => {
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          const x = pad + c * (cellSize + pad);
+          const y = 56 + pad + r * (cellSize + headerH + pad);
+
+          ctx.fillStyle = '#F7F7F5';
+          ctx.fillRect(x, y, cellSize, cellSize + headerH);
+          ctx.strokeStyle = '#D4D4D0';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, cellSize, cellSize + headerH);
+
+          ctx.fillStyle = '#141413';
+          ctx.font = '600 15px Inter, sans-serif';
+          ctx.fillText(item.title, x + 12, y + 27);
+
+          const imgPad = 12;
+          const drawArea = cellSize - imgPad * 2;
+          ctx.drawImage(item.canvas, x + imgPad, y + headerH + 2, drawArea, drawArea);
+        });
+
+        return sheet;
+      }
+
+      /**
+       * Builds an A4 Portrait (210mm x 297mm) sheet canvas containing 6 artworks in a
+       * 2-column x 3-row evenly distributed grid:
+       *   Top-Left: Currently selected strip count | Top-Right: Original cropped square image
+       *   Mid-Left: 25 strips                      | Mid-Right: 50 strips
+       *   Bot-Left: 75 strips                      | Bot-Right: 100 strips
+       * Each has a 5.3cm x 5.3cm inner image, 4mm white border, and black outer line with R9mm fillet (6.1cm x 6.1cm).
+       */
+      function buildSixUpA4PreviewCanvas(sixResults, dpi = 150) {
+        // Scale A4 dimensions (210mm x 297mm) by target DPI (default 150 DPI = 1240 x 1754 px)
+        const scale = dpi / 25.4;
+        const pageW = Math.round(210 * scale);
+        const pageH = Math.round(297 * scale);
+        const tilePx = Math.round(61 * scale);     // 6.1cm outer tile
+        const borderPx = Math.round(4 * scale);    // 4mm white border
+        const radiusPx = Math.round(9 * scale);    // R9mm corner fillet
+        const artPx = tilePx - borderPx * 2;       // 5.3cm inner artwork
+        const captionH = Math.round(5.5 * scale);
+        const cellTotalH = tilePx + captionH;
+
+        const sheet = createCanvas(pageW, pageH);
+        const ctx = sheet.getContext('2d');
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, pageW, pageH);
+
+        // Position left artwork edge 3cm (30mm) from left paper edge and right artwork edge 3cm (30mm) from right paper edge
+        // Outer dashed frame starts 4mm (borderPx) outside the 30mm artwork edge -> 26mm from paper edge
+        const artworkEdgeMarginPx = Math.round(30 * scale);
+        const outerFrameMarginPx = artworkEdgeMarginPx - borderPx;
+        const rowGap = (pageH - 3 * cellTotalH) / 4;
+
+        function traceRoundedRect(c, rx, ry, rw, rh, r) {
+          c.beginPath();
+          c.moveTo(rx + r, ry);
+          c.lineTo(rx + rw - r, ry);
+          c.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+          c.lineTo(rx + rw, ry + rh - r);
+          c.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+          c.lineTo(rx + r, ry + rh);
+          c.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+          c.lineTo(rx, ry + r);
+          c.quadraticCurveTo(rx, ry, rx + r, ry);
+          c.closePath();
+        }
+
+        sixResults.forEach((item, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const tileX = col === 0 ? outerFrameMarginPx : (pageW - outerFrameMarginPx - tilePx);
+          const tileY = Math.round(rowGap + row * (cellTotalH + rowGap));
+
+          // 4mm white border mat + dashed black cutting line with R9mm fillet (6.1cm x 6.1cm)
+          ctx.save();
+          traceRoundedRect(ctx, tileX, tileY, tilePx, tilePx, radiusPx);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.lineWidth = Math.max(2, Math.round(0.35 * scale));
+          ctx.strokeStyle = '#000000';
+          ctx.setLineDash([Math.max(6, Math.round(1.6 * scale)), Math.max(4, Math.round(1.1 * scale))]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Scissor icon (✂) resting directly on the top dashed cutting line
+          const scissorFontPx = Math.max(14, Math.round(3.4 * scale));
+          const scissorX = tileX + radiusPx + Math.round(2.5 * scale);
+          const scissorY = tileY;
+          ctx.font = `${scissorFontPx}px "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif`;
+          const scissorW = ctx.measureText('✂').width;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(scissorX - scissorW * 0.65, scissorY - scissorFontPx * 0.55, scissorW * 1.3, scissorFontPx * 1.1);
+          ctx.fillStyle = '#000000';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✂', scissorX, scissorY);
+          ctx.restore();
+
+          // 5.3cm x 5.3cm inner artwork centered inside the 4mm border
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(item.canvas, tileX + borderPx, tileY + borderPx, artPx, artPx);
+
+          ctx.fillStyle = '#141413';
+          ctx.font = `600 ${Math.max(12, Math.round(2.6 * scale))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillText(item.captionText, tileX + tilePx / 2, tileY + tilePx + Math.round(4.2 * scale));
+        });
+
+        return sheet;
+      }
+
+      function openDedicatedPrintWindowSingle(dataUrl, caption, subcaption, filename) {
+        try {
+          const printWin = window.open('', '_blank', 'width=920,height=920');
+          if (!printWin) return false;
+
+          const safeCaption = caption.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeSub = subcaption.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+          printWin.document.open();
+          printWin.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${safeCaption}</title>
+  <style>
+    @page { margin: 10mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F7F7F5;
+      color: #141413;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      background: #FFFFFF;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #E4E4E0;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-print { background: #059669; color: #FFFFFF; }
+    .btn-save  { background: #2563EB; color: #FFFFFF; text-decoration: none; display: inline-flex; align-items: center; }
+    .sheet {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+    img {
+      max-width: 92vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      background: #FFFFFF;
+      border: 1px solid #D4D4D0;
+    }
+    .cap { margin-top: 12px; font-size: 14px; font-weight: 600; text-align: center; }
+    .sub { margin-top: 3px; font-size: 11px; color: #6E6D68; font-family: monospace; text-align: center; }
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .toolbar { display: none !important; }
+      img { max-height: 88vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn btn-print" onclick="window.focus(); window.print();">Print Now</button>
+    <a class="btn btn-save" href="${dataUrl}" download="${filename}">Save PNG</a>
+  </div>
+  <div class="sheet">
+    <img id="pImg" src="${dataUrl}" alt="${safeCaption}" />
+    <div class="cap">${safeCaption}</div>
+    <div class="sub">${safeSub}</div>
+  </div>
+  <script>
+    window.onload = function() {
+      var img = document.getElementById('pImg');
+      if (img && !img.complete) {
+        img.onload = function() { setTimeout(function() { window.focus(); window.print(); }, 120); };
+      } else {
+        setTimeout(function() { window.focus(); window.print(); }, 120);
+      }
+    };
+  <\/script>
+</body>
+</html>`);
+          printWin.document.close();
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function openDedicatedPrintWindowSixUp(sixResults, fallbackSheetDataUrl) {
+        try {
+          const printWin = window.open('', '_blank', 'width=860,height=1040');
+          if (!printWin) return false;
+
+          printWin.document.open();
+          printWin.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tête au Carré — 6-Up A4 Sheet (Selected, Original, 25, 50, 75, 100 • 6.1cm × 6.1cm R9mm)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #E5E5E0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      background: #FFFFFF;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #D4D4D0;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-print { background: #059669; color: #FFFFFF; }
+    .btn-save  { background: #2563EB; color: #FFFFFF; text-decoration: none; display: inline-flex; align-items: center; }
+    .a4-page {
+      position: relative;
+      width: 210mm;
+      min-width: 210mm;
+      max-width: 210mm;
+      height: 297mm;
+      max-height: 297mm;
+      padding: 0;
+      background: #FFFFFF;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      display: block;
+      overflow: hidden;
+    }
+    .a4-page .cell {
+      position: absolute;
+      width: 61mm;
+      margin: 0;
+    }
+    .a4-page .cell:nth-child(odd) {
+      left: 26mm;
+    }
+    .a4-page .cell:nth-child(even) {
+      left: 123mm;
+    }
+    .a4-page .cell:nth-child(1),
+    .a4-page .cell:nth-child(2) {
+      top: 23mm;
+    }
+    .a4-page .cell:nth-child(3),
+    .a4-page .cell:nth-child(4) {
+      top: 109mm;
+    }
+    .a4-page .cell:nth-child(5),
+    .a4-page .cell:nth-child(6) {
+      top: 195mm;
+    }
+    .cell {
+      width: 61mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .frame {
+      position: relative;
+      width: 6.1cm;
+      height: 6.1cm;
+      padding: 4mm;
+      background: #FFFFFF;
+      border: 0.35mm dashed #000000;
+      border-radius: 9mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scissor-mark {
+      position: absolute;
+      top: -2.2mm;
+      left: 11mm;
+      background: #FFFFFF;
+      color: #000000;
+      font-size: 9pt;
+      line-height: 1;
+      padding: 0 0.8mm;
+      font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
+      pointer-events: none;
+    }
+    .cell img {
+      width: 5.3cm;
+      height: 5.3cm;
+      object-fit: contain;
+      display: block;
+    }
+    .cap {
+      margin-top: 1.5mm;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 8pt;
+      font-weight: 600;
+      color: #141413;
+      text-align: center;
+    }
+    @media print {
+      html, body {
+        background: #FFFFFF;
+        padding: 0;
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+        min-height: auto;
+      }
+      .toolbar { display: none !important; }
+      .a4-page {
+        box-shadow: none;
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+        max-height: 297mm;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn btn-print" onclick="window.focus(); window.print();">Print A4 Sheet</button>
+    <a id="saveA4Link" class="btn btn-save" download="tete-au-carre-6up-A4-6.1cm-R9mm.png">Save A4 PNG</a>
+  </div>
+  <div id="a4Grid" class="a4-page"></div>
+</body>
+</html>`);
+          printWin.document.close();
+
+          // Populate DOM nodes directly so large data URLs never bloat document.write()
+          const saveLink = printWin.document.getElementById('saveA4Link');
+          if (saveLink) {
+            saveLink.href = fallbackSheetDataUrl;
+          }
+
+          const gridEl = printWin.document.getElementById('a4Grid');
+          const imgPromises = [];
+
+          sixResults.forEach((item) => {
+            const cell = printWin.document.createElement('div');
+            cell.className = 'cell';
+
+            const frame = printWin.document.createElement('div');
+            frame.className = 'frame';
+
+            const scissor = printWin.document.createElement('span');
+            scissor.className = 'scissor-mark';
+            scissor.setAttribute('aria-hidden', 'true');
+            scissor.textContent = '✂';
+            frame.appendChild(scissor);
+
+            const img = printWin.document.createElement('img');
+            img.alt = item.captionText;
+            imgPromises.push(new Promise((resolve) => {
+              img.onload = resolve;
+              img.onerror = resolve;
+            }));
+            img.src = item.dataUrl;
+
+            const cap = printWin.document.createElement('div');
+            cap.className = 'cap';
+            cap.textContent = item.captionText;
+
+            frame.appendChild(img);
+            cell.appendChild(frame);
+            cell.appendChild(cap);
+            gridEl.appendChild(cell);
+          });
+
+          Promise.all(imgPromises).then(() => {
+            setTimeout(() => {
+              try {
+                printWin.focus();
+                printWin.print();
+              } catch {
+                // User can click the Print A4 Sheet button in the popup toolbar
+              }
+            }, 180);
+          });
+
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function showPrintFallbackModal(dataUrl, caption) {
+        els.printModalPreviewImg.src = dataUrl;
+        els.printModalCaption.textContent = caption;
+        els.printFallbackModal.classList.remove('hidden');
+        els.printFallbackModal.classList.add('flex');
+      }
+
+      /**
+       * Renders a clean square canvas of the original cropped image at the same resolution
+       * as the final artwork, optionally stamped with the adaptive-contrast 3.5cm bottom-center label.
+       */
+      function buildOriginalSquareArtworkCanvas(includeWatermark = true) {
+        const targetDim = state.stages.stage6 ? state.stages.stage6.width : Math.max(750, state.cropBox.size);
+        const origCanvas = createCanvas(targetDim, targetDim);
+        const oCtx = origCanvas.getContext('2d');
+        oCtx.imageSmoothingEnabled = true;
+        oCtx.imageSmoothingQuality = 'high';
+        const { x, y, size } = state.cropBox;
+        oCtx.drawImage(state.sourceImage, x, y, size, size, 0, 0, targetDim, targetDim);
+        if (includeWatermark) {
+          applyAdaptiveBottomLabel(origCanvas);
+        }
+        return origCanvas;
+      }
+
+      /**
+       * Builds the 6-tile dataset (Selected, Original, 25, 50, 75, 100 strips) for 6-Up A4 export & print.
+       * The top-right Original Image tile omits the bottom label since the Tête au Carré effect is not applied to it.
+       */
+      function buildSixUpDataset() {
+        if (!state.stages.stage6) return null;
+        const selectedCanvas = state.stages.stage6;
+        const originalCanvas = buildOriginalSquareArtworkCanvas(false);
+        const presetCounts = [25, 50, 75, 100];
+        const presetResults = presetCounts.map((count) => {
+          const res = count === state.numStrip
+            ? { stage6: state.stages.stage6 }
+            : computeTeteAuCarreForStripCount(count);
+          return {
+            count,
+            canvas: res.stage6,
+            dataUrl: res.stage6.toDataURL('image/png'),
+            captionText: `${count} strips (6.1 × 6.1 cm • R9mm)`,
+          };
+        });
+
+        return [
+          {
+            canvas: selectedCanvas,
+            dataUrl: selectedCanvas.toDataURL('image/png'),
+            captionText: `${state.numStrip} strips (Selected • 6.1 × 6.1 cm • R9mm)`,
+          },
+          {
+            canvas: originalCanvas,
+            dataUrl: originalCanvas.toDataURL('image/png'),
+            captionText: `Original Image (6.1 × 6.1 cm • R9mm)`,
+          },
+          ...presetResults,
+        ];
+      }
+
+      async function handlePrintOutput() {
+        if (!state.stages.stage6) {
+          showToast('Artwork not ready yet', 'error');
+          return;
+        }
+
+        const target = els.printTargetSelect.value; // 'final' | 'original' | 'pipeline' | 'fourup'
+        const timestamp = getFormattedTimestamp();
+        const isInIframe = (() => {
+          try {
+            return window.self !== window.top;
+          } catch {
+            return true;
+          }
+        })();
+
+        // =====================================================================
+        // BRANCH A: 6-UP A4 PORTRAIT SHEET (Selected, Original, 25, 50, 75, 100)
+        // =====================================================================
+        if (target === 'fourup') {
+          document.body.classList.remove('print-mode-single');
+          document.body.classList.add('print-mode-fourup');
+          if (els.dynamicPrintPageStyle) {
+            els.dynamicPrintPageStyle.textContent = '@page { size: A4 portrait; margin: 0; }';
+          }
+
+          const sixResults = buildSixUpDataset();
+          const a4PreviewCanvas = buildSixUpA4PreviewCanvas(sixResults, 150);
+          const fallbackSheetDataUrl = a4PreviewCanvas.toDataURL('image/png');
+          const pngFilename = `6_up_${timestamp}.png`;
+
+          // Save PNG directly using the exact same PNG data URL & trigger as Download PNG
+          triggerDataUrlDownload(fallbackSheetDataUrl, pngFilename);
+          showToast(`Saved ${pngFilename} & preparing A4 print...`, 'info');
+
+          state.lastPrintDataUrl = fallbackSheetDataUrl;
+          state.lastPrintTitle = `Tête au Carré — 6-Up A4 Sheet (${state.numStrip} strips, Original, 25, 50, 75, 100 • 6.1cm × 6.1cm R9mm)`;
+          state.lastPrintFilename = pngFilename;
+
+          els.sixUpCapSelected.textContent = sixResults[0].captionText;
+          els.sixUpImgSelected.src = sixResults[0].dataUrl;
+          els.sixUpImgOriginal.src = sixResults[1].dataUrl;
+          els.fourUpImg25.src = sixResults[2].dataUrl;
+          els.fourUpImg50.src = sixResults[3].dataUrl;
+          els.fourUpImg75.src = sixResults[4].dataUrl;
+          els.fourUpImg100.src = sixResults[5].dataUrl;
+
+          const sixUpImgEls = [
+            els.sixUpImgSelected,
+            els.sixUpImgOriginal,
+            els.fourUpImg25,
+            els.fourUpImg50,
+            els.fourUpImg75,
+            els.fourUpImg100,
+          ];
+          await Promise.all(sixUpImgEls.map((imgEl) => (
+            typeof imgEl.decode === 'function' ? imgEl.decode().catch(() => {}) : Promise.resolve()
+          )));
+
+          let beforePrintFired = false;
+          const onBeforePrint = () => {
+            beforePrintFired = true;
+          };
+          window.addEventListener('beforeprint', onBeforePrint, { once: true });
+
+          let printThrew = false;
+          try {
+            window.print();
+          } catch {
+            printThrew = true;
+          }
+
+          setTimeout(() => {
+            window.removeEventListener('beforeprint', onBeforePrint);
+            if (beforePrintFired && !printThrew) return;
+
+            if (isInIframe || printThrew || !beforePrintFired) {
+              const openedPopup = openDedicatedPrintWindowSixUp(sixResults, fallbackSheetDataUrl);
+              if (openedPopup) {
+                showToast('Opened 6-Up A4 print window', 'info');
+              } else {
+                showPrintFallbackModal(fallbackSheetDataUrl, state.lastPrintTitle);
+              }
+            }
+          }, 350);
+          return;
+        }
+
+        // =====================================================================
+        // BRANCH B: SINGLE ARTWORK, ORIGINAL IMAGE, OR 6-STEP SHEET PRINT FORMATS
+        // =====================================================================
+        document.body.classList.remove('print-mode-fourup');
+        document.body.classList.add('print-mode-single');
+        if (els.dynamicPrintPageStyle) {
+          els.dynamicPrintPageStyle.textContent = '@page { margin: 10mm; }';
+        }
+
+        let sourceCanvas = state.stages.stage6;
+        let caption = `Tête au Carré — Strip-Interlace Artwork (${state.numStrip} strips)`;
+        let subcaption = `${sourceCanvas.width} × ${sourceCanvas.height} px • Orthogonal 4-Quadrant Mirror & Strip Weave`;
+        let filename = `Final_artwork_${timestamp}.png`;
+
+        if (target === 'original') {
+          sourceCanvas = buildOriginalSquareArtworkCanvas();
+          caption = `Tête au Carré — Original Square Image`;
+          subcaption = `${sourceCanvas.width} × ${sourceCanvas.height} px • Original Framed Portrait`;
+          filename = `Original_image_${timestamp}.png`;
+        } else if (target === 'pipeline') {
+          const sheet = buildCompositePipelineSheet();
+          if (sheet) {
+            sourceCanvas = sheet;
+            caption = `Tête au Carré — 6-Step Strip-Interlace Sheet (${state.numStrip} strips)`;
+            subcaption = `Complete 6-Stage Transformation Pipeline`;
+            filename = `6_step_${timestamp}.png`;
+          }
+        }
+
+        const dataUrl = sourceCanvas.toDataURL('image/png');
+        const pngFilename = filename.replace(/\.jpe?g$/i, '.png');
+
+        // Automatically save the selected print output as a lossless PNG file
+        triggerDataUrlDownload(dataUrl, pngFilename);
+        showToast(`Saved ${pngFilename} & preparing print...`, 'info');
+
+        state.lastPrintDataUrl = dataUrl;
+        state.lastPrintTitle = caption;
+        state.lastPrintFilename = pngFilename;
+        els.printSheetCaption.textContent = caption;
+        els.printSheetSubcaption.textContent = subcaption;
+        els.printSheetImage.src = dataUrl;
+
+        try {
+          if (typeof els.printSheetImage.decode === 'function') {
+            await els.printSheetImage.decode();
+          }
+        } catch {
+          // Proceed even if decode throws
+        }
+
+        let beforePrintFired = false;
+        const onBeforePrint = () => {
+          beforePrintFired = true;
+        };
+        window.addEventListener('beforeprint', onBeforePrint, { once: true });
+
+        let printThrew = false;
+        try {
+          window.print();
+        } catch {
+          printThrew = true;
+        }
+
+        setTimeout(() => {
+          window.removeEventListener('beforeprint', onBeforePrint);
+          if (beforePrintFired && !printThrew) {
+            return;
+          }
+
+          if (isInIframe || printThrew || !beforePrintFired) {
+            const openedPopup = openDedicatedPrintWindowSingle(dataUrl, caption, subcaption, filename);
+            if (openedPopup) {
+              showToast('Opened dedicated print window', 'info');
+            } else {
+              showPrintFallbackModal(dataUrl, caption);
+            }
+          }
+        }, 350);
+      }
+
+      els.btnPrintOutput.addEventListener('click', handlePrintOutput);
+
+      // Print Fallback Modal controls
+      els.btnClosePrintModal.addEventListener('click', () => {
+        els.printFallbackModal.classList.add('hidden');
+        els.printFallbackModal.classList.remove('flex');
+      });
+      els.btnModalTryPrint.addEventListener('click', () => {
+        try {
+          window.focus();
+          window.print();
+        } catch {
+          showToast('Iframe sandbox blocks direct printing — use Save Print-Ready PNG', 'error');
+        }
+      });
+      els.btnModalSavePrintPng.addEventListener('click', () => {
+        if (!state.lastPrintDataUrl) return;
+        triggerDataUrlDownload(state.lastPrintDataUrl, state.lastPrintFilename || `tete-au-carre-print-${state.numStrip}strips.png`);
+        showToast('Saved print-ready PNG');
+      });
+
+      // =========================================================================
+      // 11. PYTHON REFERENCE CODE MODAL
+      // =========================================================================
+      els.btnViewCode.addEventListener('click', () => {
+        els.codeModal.classList.remove('hidden');
+        els.codeModal.classList.add('flex');
+      });
+      els.btnCloseCodeModal.addEventListener('click', () => {
+        els.codeModal.classList.add('hidden');
+        els.codeModal.classList.remove('flex');
+      });
+      els.codeModal.addEventListener('click', (e) => {
+        if (e.target === els.codeModal) {
+          els.codeModal.classList.add('hidden');
+          els.codeModal.classList.remove('flex');
+        }
+      });
+      els.btnCopyPython.addEventListener('click', () => {
+        const text = els.pythonCodeBlock.innerText;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Python code copied to clipboard');
+        } catch {
+          showToast('Could not copy code', 'error');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // =========================================================================
+      // 12. INITIALIZATION
+      // =========================================================================
+      initSampleGallery();
+      setStripeCount(75);
+      if (state.sampleCanvases[0]) {
+        applyNewSourceImage(state.sampleCanvases[0], state.sampleCanvases[0].width, state.sampleCanvases[0].height);
+      }
+    })();
+  </script>
+</body>
+</html>
